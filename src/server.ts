@@ -19,6 +19,12 @@ import {
   runWeeklyPayouts as runWeeklyDoctorPayouts,
 } from './modules/doctor-payouts/doctor-payouts.service.js';
 import { closeRealtime, initRealtime } from './realtime/gateway.js';
+import { assistantKillSwitchOn } from './modules/assistant/assistant.flags.js';
+import { runOutreachPushes } from './modules/assistant/assistant.outreach.js';
+import { reconcileOfferPurchases } from './modules/assistant/assistant.sales.js';
+import { purgeExpiredTranscripts } from './modules/assistant/assistant.service.js';
+import { purgeExpiredCommunityData } from './modules/community/community.jobs.js';
+import { sendSessionReminders } from './modules/community/community.sessions.js';
 
 const app = createApp();
 const server = createServer(app);
@@ -109,6 +115,44 @@ const lifecycleSweep = setInterval(lifecycleJobs, 5 * 60 * 1000);
 lifecycleSweep.unref();
 setTimeout(lifecycleJobs, 2 * 60 * 1000).unref();
 
+// The assistant: delete transcripts past their retention period, send any due outreach
+// pushes (the flags and quiet hours are checked inside) and record verified offer purchases.
+let assistantBusy = false;
+const assistantJobs = () => {
+  if (assistantBusy) return;
+  assistantBusy = true;
+  (async () => {
+    const purged = await purgeExpiredTranscripts();
+    if (purged) logger.info({ purged }, 'Expired assistant transcripts deleted');
+    if (assistantKillSwitchOn()) return;
+    await runOutreachPushes();
+    const purchases = await reconcileOfferPurchases();
+    if (purchases) logger.info({ purchases }, 'Assistant offer purchases recorded');
+  })()
+    .catch((err: unknown) => logger.error({ err }, 'Assistant jobs failed'))
+    .finally(() => (assistantBusy = false));
+};
+const assistantSweep = setInterval(assistantJobs, 15 * 60 * 1000);
+assistantSweep.unref();
+
+// The community: remind members of a doctor session (its switches are checked inside), and
+// delete what is past its retention period.
+let communityBusy = false;
+const communityJobs = () => {
+  if (communityBusy) return;
+  communityBusy = true;
+  (async () => {
+    const reminded = await sendSessionReminders();
+    if (reminded) logger.info({ sessions: reminded }, 'Community session reminders sent');
+    const purged = await purgeExpiredCommunityData();
+    if (Object.values(purged).some((n) => Number(n) > 0)) logger.info(purged, 'Expired community data deleted');
+  })()
+    .catch((err: unknown) => logger.error({ err }, 'Community jobs failed'))
+    .finally(() => (communityBusy = false));
+};
+const communitySweep = setInterval(communityJobs, 5 * 60 * 1000);
+communitySweep.unref();
+
 let shuttingDown = false;
 async function shutdown(signal: string) {
   if (shuttingDown) return;
@@ -118,6 +162,8 @@ async function shutdown(signal: string) {
   clearInterval(paymentSweep);
   clearInterval(payoutSweep);
   clearInterval(lifecycleSweep);
+  clearInterval(assistantSweep);
+  clearInterval(communitySweep);
   const force = setTimeout(() => process.exit(1), 15_000);
   force.unref();
   server.close();

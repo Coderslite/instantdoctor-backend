@@ -26,6 +26,7 @@ import { settleAppointment } from '../doctor-payouts/doctor-payouts.ledger.js';
 import { realtime } from '../../realtime/gateway.js';
 import { doctorPushTokens } from '../doctors/doctors.service.js';
 import { activateFamilySubscription } from '../subscriptions/subscriptions.service.js';
+import { activateSubscription as activateMaternalSubscription } from '../maternal/maternal.plan.js';
 import { createNotification } from '../notifications/notifications.service.js';
 import {
   doctorEarning,
@@ -58,6 +59,22 @@ export async function confirmFamilySubscription(
       await payerPush(tx, userId, {
         title: 'Payment confirmed',
         body: 'Your Family Care membership is active.',
+        data: { type: 'transaction' },
+      }),
+    ],
+    duplicate: false,
+  };
+}
+
+/** Mama Cares Plus paid: start or extend her plan. Modeled on confirmFamilySubscription. */
+export async function confirmMaternalSubscription(tx: Tx, userId: string): Promise<FulfillmentResult> {
+  await activateMaternalSubscription(tx, userId);
+  return {
+    effects: [
+      await createNotification({ userId, type: 'transaction', title: 'Your Mama Cares Plus plan is active' }, tx),
+      await payerPush(tx, userId, {
+        title: 'Payment confirmed',
+        body: 'Your Mama Cares Plus plan is active.',
         data: { type: 'transaction' },
       }),
     ],
@@ -120,8 +137,9 @@ export async function confirmAppointment(
 
   const earning = appointment.isTrial
     ? 0
-    : appointment.isSubscriptionCredit || appointment.hmoClaimId
-      ? // Fixed when booked: Family Care's GP rate, or the HMO agreement's doctor pay.
+    : appointment.isSubscriptionCredit || appointment.hmoClaimId || appointment.maternalSubscriptionId
+      ? // Fixed when booked: Family Care's GP rate, the HMO agreement's doctor pay,
+        // or the Mama Cares Plus per-call rate (maternal_plan settings).
         appointment.doctorEarning
       : doctorEarning(appointment.price, opts.feePolicy);
   let earningFx = opts.doctorEarningFx ?? null;

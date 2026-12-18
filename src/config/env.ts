@@ -121,6 +121,54 @@ const schema = z
     TEST_DOCTOR_PUSH_EMAIL: z.string().email().default('doc@mailinator.com'),
     /** Serve Swagger UI at /docs and the spec at /openapi.json. */
     API_DOCS_ENABLED: bool.default(true),
+    /**
+     * Hard kill-switch for Mama Cares (src/modules/maternal). Off by default: every
+     * /maternal and /admin/maternal route answers 404 and GET /maternal/config reports
+     * everything off. When on, the per-surface flags in app_settings decide (no deploy).
+     */
+    MATERNAL_ENABLED: bool.default(false),
+
+    // ── In-app assistant (src/modules/assistant). Off unless ASSISTANT_ENABLED=true;
+    // then the runtime flags in app_settings decide. With no model configured it still
+    // works from rules and the knowledge base. ──
+    ASSISTANT_ENABLED: bool.default(false),
+    /** Admin test tools (send the Mama Cares check-in now). Off by default; never on a live database. */
+    ASSISTANT_TEST_TOOLS: bool.default(false),
+    /** Where a handover from the assistant to a person is emailed: someone needs a person, emergencies, a new message while they wait. Comma-separate several. */
+    ASSISTANT_HANDOFF_EMAIL: z.string().default('contact@instantdoctor.co'),
+    /** Where the assistant's other team emails go: feedback and the spend cap. Comma-separate several. */
+    ASSISTANT_TEAM_EMAIL: z.string().default('no-reply@instantdoctor.co'),
+    /** `anthropic` or `none` (rules and knowledge base only). */
+    ASSISTANT_PROVIDER: z.enum(['anthropic', 'none']).default('none'),
+    /** The model id; never hard-coded. Unset means no model calls. */
+    ASSISTANT_MODEL: optionalString,
+    ASSISTANT_API_KEY: optionalString,
+    /** Longest reply the model may write, in tokens. */
+    ASSISTANT_MAX_OUTPUT_TOKENS: z.coerce.number().int().min(64).max(4000).default(700),
+    /** Model tokens one conversation may spend before it falls back to help articles. */
+    ASSISTANT_MAX_CONVERSATION_TOKENS: z.coerce.number().int().min(1000).max(1_000_000).default(30_000),
+    /** Messages one user may send the assistant per day (their own day, from the app's time zone; UTC if unknown). Emergencies are always answered. */
+    ASSISTANT_DAILY_MESSAGE_LIMIT: z.coerce.number().int().min(1).max(1000).default(40),
+    /** Monthly model spend cap in USD; past it the assistant answers from rules and articles only. */
+    ASSISTANT_MONTHLY_SPEND_CAP_USD: z.coerce.number().min(0).max(100_000).default(20),
+    /** The model's prices per million tokens, for the spend cap. Set them to the chosen model's prices. */
+    ASSISTANT_PRICE_INPUT_PER_MTOK_USD: z.coerce.number().min(0).max(1000).default(1),
+    ASSISTANT_PRICE_OUTPUT_PER_MTOK_USD: z.coerce.number().min(0).max(1000).default(5),
+    /** Days to keep assistant transcripts before they are deleted. */
+    ASSISTANT_RETENTION_DAYS: z.coerce.number().int().min(1).max(3650).default(180),
+
+    // ── Mama Cares community (src/modules/community). The switches live in app_settings
+    // and all start off; the rest of its settings are in community.config.ts. ──
+    /** Texts the phone codes. `none`: nobody can confirm a phone, so nobody can post. `log` writes codes to the server log (never on a live database). */
+    COMMUNITY_SMS_PROVIDER: z.enum(['none', 'log']).default('none'),
+    /** `off`: posting needs no confirmed phone, while there is no SMS provider. Ignored on a live database, where the check is always on. */
+    COMMUNITY_PHONE_CHECK: z.enum(['on', 'off']).default('on'),
+    /** Reads posts the rules are unsure about. `none`: those posts wait for a moderator. */
+    COMMUNITY_SCREENING_PROVIDER: z.enum(['anthropic', 'none']).default('none'),
+    COMMUNITY_SCREENING_MODEL: optionalString,
+    COMMUNITY_SCREENING_API_KEY: optionalString,
+    /** Gets urgent community alerts while nobody is on the duty roster. Comma-separate several. */
+    COMMUNITY_TEAM_EMAIL: z.string().default('no-reply@instantdoctor.co'),
   })
   .superRefine((cfg, ctx) => {
     if (cfg.MAIL_DRIVER === 'smtp') {

@@ -79,8 +79,12 @@ type HmoListing =
       authorizationCode: string | null;
     };
 
-/** Active packages priced for the caller's region (or their HMO agreement). */
-export async function listPackagesForUser(userId: string) {
+/**
+ * Active packages priced for the caller's region (or their HMO agreement).
+ * `programme` null (the default, used by GET /appointments/packages) lists only
+ * Instant Doctor packages, exactly as before Mama Cares; 'maternal' lists Mama Cares ones.
+ */
+export async function listPackagesForUser(userId: string, programme: string | null = null) {
   const [user] = await db
     .select({ country: users.country, currency: users.currency })
     .from(users)
@@ -90,7 +94,12 @@ export async function listPackagesForUser(userId: string) {
   const packages = await db
     .select()
     .from(appointmentPackages)
-    .where(eq(appointmentPackages.isActive, true))
+    .where(
+      and(
+        eq(appointmentPackages.isActive, true),
+        programme === null ? isNull(appointmentPackages.programme) : eq(appointmentPackages.programme, programme),
+      ),
+    )
     .orderBy(appointmentPackages.sortOrder, appointmentPackages.amountUsd);
   const membership = await membershipFor(userId);
   return Promise.all(
@@ -169,7 +178,22 @@ interface BookingPlan {
   hmo: CoverageDecision | null;
 }
 
-async function planBooking(userId: string, input: CreateAppointmentInput): Promise<BookingPlan> {
+/**
+ * Mama Cares Plus call (added for Mama Cares). Only maternal.service passes it;
+ * every Instant Doctor booking leaves it undefined and is planned exactly as before.
+ */
+export interface MaternalMemberBooking {
+  /** Doctor pay for the call, in the appointment currency (NGN for Africa, else USD). */
+  earning: (african: boolean) => number;
+  /** Uses one included call inside the booking transaction; returns the subscription id. */
+  useCall: (tx: Tx) => Promise<string>;
+}
+
+async function planBooking(
+  userId: string,
+  input: CreateAppointmentInput,
+  member?: MaternalMemberBooking,
+): Promise<BookingPlan> {
   if (input.isTrial) {
     const settings = await getAppSettings();
     if (!settings.trial)
@@ -226,6 +250,24 @@ async function planBooking(userId: string, input: CreateAppointmentInput): Promi
   // Price is always computed server-side; the client never supplies an amount.
   const quote = await quoteFromUsd(pkg.amountUsd, resolveRegion(user));
   const african = AFRICAN_COUNTRIES.has(user.country?.toUpperCase() ?? '');
+
+  if (member) {
+    // Included in her plan: no charge, no HMO claim, doctor pay fixed now.
+    return {
+      doctorId,
+      packageId: pkg.id,
+      packageLabel: pkg.name,
+      packageType: pkg.type,
+      packageFeatures: pkg.features,
+      durationSeconds: pkg.durationSeconds,
+      price: 0,
+      currency: african ? 'NGN' : 'USD',
+      priceUsd: 0,
+      useFamilyCredit: false,
+      subscriptionCreditEarning: member.earning(african),
+      hmo: null,
+    };
+  }
 
   // HMO agreements take over pricing for covered members (Family Care credits stay separate).
   if (!input.useFamilyCredit) {
@@ -285,6 +327,8 @@ export async function createAppointment(
   input: CreateAppointmentInput,
   idempotencyKey?: string,
   timeZone?: string | null,
+  /** Mama Cares Plus only; undefined for every Instant Doctor booking. */
+  member?: MaternalMemberBooking,
 ) {
   if (idempotencyKey) {
     const existing = await findByIdempotencyKey(userId, idempotencyKey);
@@ -298,7 +342,7 @@ export async function createAppointment(
     );
   }
 
-  const plan = await planBooking(userId, input);
+  const plan = await planBooking(userId, input, member);
   if (plan.doctorId === userId) throw badRequest('You cannot book an appointment with yourself');
 
   const startTime = input.startTime;
@@ -327,6 +371,7 @@ export async function createAppointment(
       const subscription = plan.useFamilyCredit
         ? await requireAvailableFamilyCredit(tx, userId)
         : null;
+      const maternalSubscriptionId = member ? await member.useCall(tx) : null;
 
       await tx.insert(appointments).values({
         id: appointmentId,
@@ -348,6 +393,7 @@ export async function createAppointment(
         isSubscriptionCredit: plan.useFamilyCredit,
         subscriptionId: subscription?.id ?? null,
         doctorEarning: plan.subscriptionCreditEarning ?? plan.hmo?.doctorEarning ?? null,
+        maternalSubscriptionId,
         hmoClaimId,
         holdExpiresAt: holdUntil(),
         idempotencyKey: idempotencyKey ?? null,
@@ -367,7 +413,7 @@ export async function createAppointment(
       }
 
       // Trials, Family Care credits and fully covered HMO visits need no payment: confirm now.
-      const free = input.isTrial || plan.useFamilyCredit || (plan.hmo !== null && plan.price === 0);
+      const free = input.isTrial || plan.useFamilyCredit || member !== undefined || (plan.hmo !== null && plan.price === 0);
       return free ? (await confirmAppointment(tx, appointmentId)).effects : [];
     });
   } catch (err) {

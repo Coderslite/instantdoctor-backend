@@ -1321,6 +1321,49 @@ export function opsPharmacyApplication(input: {
   return { subject: `[Pharmacy application] ${input.pharmacyName}`, html, text };
 }
 
+// ─── In-app assistant: alerts for the support team ──────────────────────────
+
+/**
+ * One alert for the team: someone needs a person, an emergency message,
+ * feedback, or the assistant's spend cap. No health details from the chat,
+ * only who and what kind of request, with a link to open it in the admin.
+ */
+export function opsAssistantAlert(input: OpsAlertInput): RenderedMail {
+  return opsAlert(input, 'Internal notification for the Instant Doctor support team, from the in-app assistant.');
+}
+
+/** An urgent community item or an escalation. Never quotes a post. */
+export function opsCommunityAlert(input: OpsAlertInput): RenderedMail {
+  return opsAlert(input, 'Internal notification for the Mama Cares community moderators.');
+}
+
+interface OpsAlertInput {
+  subject: string;
+  title: string;
+  intro: string;
+  rows: Array<[string, string]>;
+  link: string;
+  linkLabel: string;
+  urgent?: boolean;
+  at: Date;
+}
+
+function opsAlert(input: OpsAlertInput, footerNote: string): RenderedMail {
+  const rows: Array<[string, string]> = [...input.rows, ['When', formatTime(input.at)]];
+  const html = layout({
+    preheader: input.intro,
+    body: [
+      heading(input.title),
+      input.urgent ? notice(escapeHtml(input.intro), 'warning') : paragraph(escapeHtml(input.intro)),
+      detailsTable(rows),
+      button(input.linkLabel, input.link),
+    ].join(''),
+    footerNote,
+  });
+  const text = plainText([input.title, input.intro, '', ...rows.map(([label, value]) => `${label}: ${value}`), '', `${input.linkLabel}: ${input.link}`]);
+  return { subject: input.subject, html, text };
+}
+
 // ─── Admin team ──────────────────────────────────────────────────────────────
 
 export function adminInvited(input: { name: string; invitedBy: string; roleLabel: string; roleDescription: string; email: string; password: string; adminUrl: string }): RenderedMail {

@@ -60,6 +60,11 @@ export const appointmentPackages = mysqlTable('appointment_packages', {
   isRecommended: boolean('is_recommended').notNull().default(false),
   badge: varchar('badge', { length: 64 }),
   isActive: boolean('is_active').notNull().default(true),
+  /**
+   * Which product sells this package: null = Instant Doctor (the only value before
+   * Mama Cares), 'maternal' = Mama Cares. Instant Doctor listings only show null.
+   */
+  programme: varchar('programme', { length: 32 }),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
@@ -120,6 +125,13 @@ export const appointments = mysqlTable(
     /** Unpaid bookings block the doctor's slot until this instant (extended on payment start). */
     holdExpiresAt: timestamp('hold_expires_at'),
     doctorEarning: money('doctor_earning'),
+    /**
+     * Added in 0043. Set when a Mama Cares Plus member booked this call with her
+     * plan (no charge; doctorEarning fixed at booking from the maternal plan
+     * settings). Null for every Instant Doctor booking. No FK: maternal.ts already
+     * imports this file.
+     */
+    maternalSubscriptionId: id('maternal_subscription_id'),
     doctorEarningConverted: money('doctor_earning_converted'),
     doctorEarningCurrency: varchar('doctor_earning_currency', { length: 3 }),
     doctorEarningExchangeRate: exchangeRate('doctor_earning_exchange_rate'),

@@ -295,6 +295,48 @@
       "when": 1791750000000,
       "tag": "0041_download_clicks",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "5",
+      "when": 1791760000000,
+      "tag": "0042_maternal",
+      "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "5",
+      "when": 1791850000000,
+      "tag": "0043_maternal_mvp",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "5",
+      "when": 1791950000000,
+      "tag": "0044_assistant",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "5",
+      "when": 1792050000000,
+      "tag": "0045_assistant_time_zone",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "5",
+      "when": 1792150000000,
+      "tag": "0046_assistant_push_tokens",
+      "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "5",
+      "when": 1792250000000,
+      "tag": "0047_community",
+      "breakpoints": true
     }
   ]
 }

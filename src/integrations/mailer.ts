@@ -116,6 +116,11 @@ export const mailer = {
   opsDoctorApplication: (input: Parameters<typeof templates.opsDoctorApplication>[0]) =>
     send(env.OPS_EMAIL, 'ops-doctor-application', templates.opsDoctorApplication(input)),
 
+  opsAssistantAlert: (to: string, input: Parameters<typeof templates.opsAssistantAlert>[0]) =>
+    send(to, 'ops-assistant', templates.opsAssistantAlert(input)),
+  opsCommunityAlert: (to: string, input: Parameters<typeof templates.opsCommunityAlert>[0]) =>
+    send(to, 'ops-community', templates.opsCommunityAlert(input)),
+
   async activity(userId: string, activity: string) {
     try {
       const [user] = await db

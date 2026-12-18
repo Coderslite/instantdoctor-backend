@@ -34,6 +34,7 @@
   "license": "UNLICENSED",
   "description": "Instant Doctor core API — SQL-backed replacement for the Firestore data layer of the patient app",
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.22.0",
     "@asteasolutions/zod-to-openapi": "^9.1.0",
     "@aws-sdk/client-s3": "^3.1146.0",
     "@aws-sdk/s3-request-presigner": "^3.1146.0",

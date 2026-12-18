@@ -22,6 +22,12 @@ export const ADMIN_AREAS = [
   'notifications',
   'settings',
   'team',
+  /** Mama Cares: maternal patients, alerts queue, content and waitlist. */
+  'maternal',
+  /** The in-app assistant: inbox and handoffs, feedback reports, help articles, outreach and sales numbers. */
+  'assistant',
+  /** The Mama Cares community: moderation, groups, roster and doctor sessions. A community role is also needed. */
+  'community',
 ] as const;
 export type AdminArea = (typeof ADMIN_AREAS)[number];
 export type AreaAccess = 'view' | 'manage';
@@ -65,6 +71,9 @@ export const ROLE_PERMISSIONS: Record<AdminRole, AdminPermissions> = {
     hmos: 'manage',
     notifications: 'manage',
     finance: 'view',
+    maternal: 'view',
+    assistant: 'manage',
+    community: 'manage',
   },
   finance: {
     overview: 'view',
@@ -82,6 +91,8 @@ export const ROLE_PERMISSIONS: Record<AdminRole, AdminPermissions> = {
     lab_results: 'manage',
     appointments: 'manage',
     patients: 'view',
+    maternal: 'manage',
+    community: 'manage',
   },
   support: {
     overview: 'view',
@@ -92,6 +103,9 @@ export const ROLE_PERMISSIONS: Record<AdminRole, AdminPermissions> = {
     lab_results: 'view',
     doctors: 'view',
     hmos: 'view',
+    maternal: 'view',
+    assistant: 'manage',
+    community: 'manage',
   },
   marketer: {
     overview: 'view',
@@ -129,6 +143,25 @@ const RULES: Rule[] = [
   { path: /^\/dashboard$/, areas: ['overview'] },
   // App store badge clicks from the website: counts and sources, no personal data.
   { path: /^\/download-clicks(\/|$)/, areas: ['overview'] },
+
+  // Mama Cares. Switches and prices sit with settings, like Instant Doctor's; the rest is the maternal area.
+  { path: /^\/maternal\/flags$/, methods: GET, areas: ['settings', 'maternal'] },
+  { path: /^\/maternal\/flags$/, areas: ['settings'] },
+  { path: /^\/maternal\/packages(\/|$)/, methods: GET, areas: ['settings', 'maternal'] },
+  { path: /^\/maternal\/packages(\/|$)/, areas: ['settings'] },
+  { path: /^\/maternal\/plan$/, methods: GET, areas: ['settings', 'maternal'] },
+  { path: /^\/maternal\/plan$/, areas: ['settings'] },
+  { path: /^\/maternal\/appointments$/, methods: GET, areas: ['maternal', 'finance'] },
+  { path: /^\/maternal(\/|$)/, areas: ['maternal'] },
+
+  // The assistant. Switches sit with settings; outreach and sales numbers (no transcripts) are also on the overview.
+  { path: /^\/assistant\/flags$/, methods: GET, areas: ['settings', 'assistant'] },
+  { path: /^\/assistant\/flags$/, areas: ['settings'] },
+  { path: /^\/assistant\/dashboard$/, methods: GET, areas: ['assistant', 'overview'] },
+  { path: /^\/assistant(\/|$)/, areas: ['assistant'] },
+
+  // The community also checks each person's community role (moderator or lead) in its own router.
+  { path: /^\/community(\/|$)/, areas: ['community'] },
 
   // Choosing recipients for mail and push: names and emails, not records.
   { path: /^\/(patients|doctors)$/, methods: GET, areas: ['patients', 'doctors', 'mail', 'notifications'], access: 'view' },

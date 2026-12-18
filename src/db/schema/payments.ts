@@ -16,7 +16,8 @@ import { users } from './users.js';
 export const PAYMENT_PROVIDERS = ['stripe', 'paystack', 'flutterwave'] as const;
 export type PaymentProviderName = (typeof PAYMENT_PROVIDERS)[number];
 
-export const PAYMENT_PURPOSES = ['appointment', 'order_checkout', 'lab_result', 'wallet_topup', 'family_subscription'] as const;
+/** 'maternal_subscription' added in 0043 (Mama Cares Plus, owner-approved). Appended last so existing values keep their order. */
+export const PAYMENT_PURPOSES = ['appointment', 'order_checkout', 'lab_result', 'wallet_topup', 'family_subscription', 'maternal_subscription'] as const;
 export type PaymentPurpose = (typeof PAYMENT_PURPOSES)[number];
 
 export const PAYMENT_METHODS = ['card', 'bank_transfer'] as const;

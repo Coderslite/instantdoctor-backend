@@ -29,6 +29,7 @@ import { reserveSlotForPayment } from '../appointments/appointments.service.js';
 import { feePolicySchema, getFeePolicy, orderSurcharge } from '../pricing/fees.js';
 import { WALLET_CURRENCY } from '../wallet/wallet.ledger.js';
 import { familySubscriptionPrice, requireFamilySubscription } from '../subscriptions/subscriptions.service.js';
+import { subscriptionCheckout } from '../maternal/maternal.plan.js';
 import { handleTransferEvent } from '../payouts/payouts.service.js';
 import { handleTransferEvent as handleDoctorTransferEvent } from '../doctor-payouts/doctor-payouts.service.js';
 import { runEffects, type Effect } from './effects.js';
@@ -37,6 +38,7 @@ import {
   confirmCheckout,
   confirmLabResult,
   confirmFamilySubscription,
+  confirmMaternalSubscription,
   confirmWalletTopUp,
   type FulfillmentResult,
 } from './fulfillment.js';
@@ -71,6 +73,12 @@ export const initializePaymentSchema = z.discriminatedUnion('purpose', [
   z.object({
     purpose: z.literal('family_subscription'),
     referenceId: z.string().min(1).max(36),
+    provider: z.enum(PAYMENT_PROVIDERS),
+    method: z.enum(PAYMENT_METHODS).default('card'),
+  }),
+  // Mama Cares Plus (added for Mama Cares; the plan is per mother, so no referenceId).
+  z.object({
+    purpose: z.literal('maternal_subscription'),
     provider: z.enum(PAYMENT_PROVIDERS),
     method: z.enum(PAYMENT_METHODS).default('card'),
   }),
@@ -219,6 +227,16 @@ async function resolvePayable(
         description: 'Family Care monthly membership',
       };
     }
+    case 'maternal_subscription': {
+      const checkout = await subscriptionCheckout(userId);
+      return {
+        purposeRefId: checkout.purposeRefId,
+        baseAmount: checkout.amount,
+        surcharge: 0,
+        currency: checkout.currency,
+        description: 'Mama Cares Plus monthly plan',
+      };
+    }
   }
 }
 
@@ -351,7 +369,8 @@ export async function initializePayment(userId: string, input: InitializePayment
 
 /** A still-open bank transfer for the same purchase (not for wallet top-ups, whose amount varies). */
 async function findLiveBankTransfer(userId: string, input: InitializePaymentInput) {
-  if (input.purpose === 'wallet_topup') return null;
+  // Mama Cares Plus has no per-purchase reference; paying twice only adds a period.
+  if (input.purpose === 'wallet_topup' || input.purpose === 'maternal_subscription') return null;
   const [row] = await db
     .select()
     .from(payments)
@@ -519,6 +538,9 @@ export async function settle(paymentId: string, result: VerifyResult): Promise<P
         break;
       case 'family_subscription':
         outcome = await confirmFamilySubscription(tx, payment.userId);
+        break;
+      case 'maternal_subscription':
+        outcome = await confirmMaternalSubscription(tx, payment.userId);
         break;
     }
     effects = outcome.effects;

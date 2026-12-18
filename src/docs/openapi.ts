@@ -37,6 +37,18 @@ import { presignUploadSchema, uploadDocSchema } from '../modules/files/files.sch
 import { certificateSchema } from '../modules/doctors/doctors.schemas.js';
 import * as users from '../modules/users/users.schemas.js';
 import { joinWaitlistSchema, waitlistStatusQuery } from '../modules/waitlist/waitlist.schemas.js';
+import * as maternal from '../modules/maternal/maternal.schemas.js';
+import * as plan from '../modules/maternal/maternal.plan.js';
+import { updateMaternalFlagsSchema } from '../modules/maternal/maternal.flags.js';
+import { assignmentSettingsSchema } from '../modules/maternal/maternal.assignment.js';
+import * as assistantAdmin from '../modules/assistant/assistant.admin.js';
+import { updateConsentSchema as assistantConsentSchema } from '../modules/assistant/assistant.consent.js';
+import { updateAssistantFlagsSchema } from '../modules/assistant/assistant.flags.js';
+import * as assistantKb from '../modules/assistant/assistant.knowledge.js';
+import * as assistantTesttools from '../modules/assistant/assistant.testtools.js';
+import { dismissFeedbackSchema as assistantDismissSchema, feedbackSchema as assistantFeedbackSchema } from '../modules/assistant/assistant.service.js';
+import * as community from '../modules/community/community.schemas.js';
+import { updateCommunityFlagsSchema } from '../modules/community/community.flags.js';
 import { listTransactionsQuery, transferSchema } from '../modules/wallet/wallet.schemas.js';
 import * as c from './components.js';
 
@@ -2953,6 +2965,182 @@ op('get', '/video-call/credentials', {
   errors: { 404: 'NOT_FOUND' },
 });
 
+// ─── Mama Cares (maternal) ───────────────────────────────────────────────────
+// Off unless MATERNAL_ENABLED=true and the matching runtime flag is on; disabled routes answer 404 FEATURE_DISABLED.
+
+const MATERNAL_OFF = 'FEATURE_DISABLED — Mama Cares (or this part of it) is switched off';
+const m = c.Maternal;
+const maternalOp = (method: Method, path: string, o: Omit<Operation, 'tag'>) =>
+  op(method, path, { tag: 'Maternal', ...o, errors: { 404: MATERNAL_OFF, ...o.errors } });
+const maternalAdminOp = (method: Method, path: string, summary: string, extra: Partial<Operation> = {}) =>
+  op(method, path, {
+    tag: 'Maternal admin',
+    summary,
+    description: 'Requires an **admin** access token and the `maternal` admin area (switches and prices: `settings`).',
+    ok: { 200: adminJson },
+    ...extra,
+    errors: { 404: MATERNAL_OFF, ...extra.errors },
+  });
+
+maternalOp('get', '/maternal/config', {
+  summary: 'Which Mama Cares surfaces are on, and the clinical values the app uses (PENDING CLINICAL SIGN-OFF)',
+  auth: false,
+  ok: { 200: m.Config },
+  errors: {},
+});
+maternalOp('post', '/maternal/waitlist', {
+  summary: 'Join the Mama Cares launch waitlist (201 new, 200 already on it)',
+  auth: false,
+  body: maternal.waitlistSchema,
+  ok: { 201: z.object({ joined: z.literal(true) }), 200: z.object({ joined: z.literal(true) }) },
+});
+maternalOp('get', '/maternal/content', {
+  summary: 'Published maternal content (baby development by week, daily tips)',
+  auth: false,
+  query: maternal.contentQuery,
+  ok: { 200: z.object({ items: z.array(m.Content) }) },
+});
+maternalOp('get', '/maternal/pregnancy', { summary: 'My current pregnancy profile (null before set-up)', role: 'user', ok: { 200: z.object({ pregnancy: m.Pregnancy.nullable() }) } });
+maternalOp('put', '/maternal/pregnancy', {
+  summary: 'Create (201) or update (200) my pregnancy profile. Give lmpDate or dueDate; the other is computed. Creating generates the antenatal schedule.',
+  role: 'user',
+  body: maternal.pregnancySchema,
+  ok: { 201: z.object({ pregnancy: m.Pregnancy }), 200: z.object({ pregnancy: m.Pregnancy }) },
+  errors: { 409: 'PREGNANCY_DELIVERED — dates cannot change after delivery', 422: 'INVALID_PREGNANCY_DATES' },
+});
+maternalOp('post', '/maternal/pregnancy/delivery', {
+  summary: 'Record delivery: starts the postpartum phase and its 1-week and 6-week checks',
+  role: 'user',
+  body: maternal.deliverySchema,
+  ok: { 200: z.object({ pregnancy: m.Pregnancy }) },
+  errors: { 404: 'NO_PREGNANCY', 409: 'PREGNANCY_DELIVERED' },
+});
+maternalOp('get', '/maternal/visits', { summary: 'Antenatal schedule and postpartum checks', role: 'user', ok: { 200: z.object({ items: z.array(m.Visit) }) }, errors: { 404: 'NO_PREGNANCY' } });
+maternalOp('patch', '/maternal/visits/:id', {
+  summary: 'Record a visit as attended or missed',
+  role: 'user',
+  params: idParam,
+  body: maternal.updateVisitSchema,
+  ok: { 200: m.Visit },
+  errors: { 409: 'VISIT_CANCELLED' },
+});
+maternalOp('get', '/maternal/vitals', { summary: 'My maternal readings, newest first', role: 'user', query: maternal.vitalsQuery, ok: { 200: z.object({ items: z.array(m.Vital) }) }, errors: { 404: 'NO_PREGNANCY' } });
+maternalOp('post', '/maternal/vitals', {
+  summary: 'Add a reading. Readings that cross a configured threshold raise an alert for doctor review (never a diagnosis).',
+  role: 'user',
+  body: maternal.vitalSchema,
+  ok: { 201: z.object({ vital: m.Vital, alerts: z.array(m.Alert) }) },
+  errors: { 404: 'NO_PREGNANCY' },
+});
+maternalOp('get', '/maternal/alerts', { summary: 'My alerts and their review status', role: 'user', ok: { 200: z.object({ items: z.array(m.Alert) }) } });
+maternalOp('post', '/maternal/alerts', {
+  summary: 'Report red-flag symptoms: raises an urgent alert for doctor review',
+  role: 'user',
+  body: maternal.redFlagSchema,
+  ok: { 201: m.Alert },
+  errors: { 404: 'NO_PREGNANCY' },
+});
+maternalOp('get', '/maternal/packages', {
+  summary: 'Mama Cares consultation packages, priced for my region by the same rules as Instant Doctor packages',
+  role: 'user',
+  ok: { 200: adminJson },
+});
+maternalOp('get', '/maternal/subscription', { summary: 'My Mama Cares Plus plan and its price for my region', role: 'user', ok: { 200: adminJson } });
+maternalOp('post', '/maternal/subscription/trial', { summary: 'Start the one free trial', role: 'user', ok: { 201: adminJson }, errors: { 409: 'TRIAL_UNAVAILABLE' } });
+maternalOp('post', '/maternal/subscription/cancel', {
+  summary: 'Stop renewal; access continues to the end of the trial or paid period. Pay or renew with POST /payments { purpose: "maternal_subscription" }.',
+  role: 'user',
+  ok: { 200: adminJson },
+  errors: { 409: 'NOT_A_MEMBER' },
+});
+maternalOp('get', '/maternal/messages', { summary: 'My chat with my doctor, oldest first, plus the unread count', role: 'user', query: maternal.messagesQuery, ok: { 200: adminJson } });
+maternalOp('post', '/maternal/messages', {
+  summary: 'Send my doctor a message or a file (upload with POST /uploads purpose chat_attachment). Mama Cares Plus.',
+  role: 'user',
+  body: maternal.messageSchema,
+  ok: { 201: adminJson },
+  errors: { 403: 'MEMBERSHIP_REQUIRED' },
+});
+maternalOp('post', '/maternal/messages/read', { summary: 'Mark my doctor’s messages as read', role: 'user', ok: { 204: null } });
+maternalOp('get', '/maternal/slots', { summary: 'Bookable call times with my doctor on a day (plan call hours)', role: 'user', query: maternal.slotsQuery, ok: { 200: adminJson } });
+maternalOp('get', '/maternal/appointments', { summary: 'My calls with my doctor, newest first, with the doctor’s notes', role: 'user', ok: { 200: adminJson } });
+maternalOp('post', '/maternal/appointments', {
+  summary: 'Book a call with my doctor, included in Mama Cares Plus (no payment). Same slot rules and Idempotency-Key semantics as POST /appointments.',
+  role: 'user',
+  idempotent: true,
+  body: maternal.memberBookingSchema,
+  ok: { 201: adminJson, 200: adminJson },
+  errors: { 403: 'MEMBERSHIP_REQUIRED', 409: 'SLOT_UNAVAILABLE', 422: 'NO_CALL_TYPE' },
+});
+maternalOp('patch', '/maternal/appointments/:id', {
+  summary: 'Move a call (at least an hour ahead)',
+  role: 'user',
+  params: idParam,
+  body: maternal.rescheduleSchema,
+  ok: { 200: adminJson },
+  errors: { 409: 'TOO_LATE_TO_CHANGE' },
+});
+maternalOp('post', '/maternal/appointments/:id/cancel', {
+  summary: 'Cancel a call (at least an hour ahead); it goes back to my plan',
+  role: 'user',
+  params: idParam,
+  ok: { 200: adminJson },
+  errors: { 409: 'TOO_LATE_TO_CHANGE' },
+});
+maternalOp('get', '/maternal/symptoms', { summary: 'My symptom diary, newest first', role: 'user', query: maternal.symptomsQuery, ok: { 200: adminJson } });
+maternalOp('post', '/maternal/symptoms', { summary: 'Add to my symptom diary', role: 'user', body: maternal.symptomSchema, ok: { 201: adminJson } });
+maternalOp('get', '/maternal/birth-prep', { summary: 'My birth-prep checklist ticks', role: 'user', ok: { 200: adminJson } });
+maternalOp('put', '/maternal/birth-prep', { summary: 'Tick or untick checklist items (merged)', role: 'user', body: maternal.birthPrepSchema, ok: { 200: adminJson } });
+maternalOp('get', '/maternal/doctor/patients', {
+  summary: 'Mama Cares patients assigned to me, with urgent-alert flags and messages waiting',
+  role: 'doctor',
+  ok: { 200: adminJson },
+});
+maternalOp('get', '/maternal/doctor/patients/:id', {
+  summary: 'One of my Mama Cares patients: pregnancy, readings, alerts, diary, check-ups and our calls (id = pregnancy id)',
+  role: 'doctor',
+  params: idParam,
+  ok: { 200: adminJson },
+  errors: { 404: 'NOT_FOUND' },
+});
+maternalOp('put', '/maternal/doctor/patients/:id/high-risk', {
+  summary: 'Set or clear the high-risk flag (doctors caring for the patient only)',
+  role: 'doctor',
+  params: idParam,
+  body: maternal.highRiskSchema,
+  ok: { 200: m.Pregnancy },
+});
+maternalOp('get', '/maternal/doctor/patients/:id/messages', { summary: 'A patient’s chat with me (id = pregnancy id)', role: 'doctor', params: idParam, query: maternal.messagesQuery, ok: { 200: adminJson } });
+maternalOp('post', '/maternal/doctor/patients/:id/messages', { summary: 'Reply to my patient', role: 'doctor', params: idParam, body: maternal.replySchema, ok: { 201: adminJson } });
+
+maternalAdminOp('get', '/admin/maternal/flags', 'Mama Cares runtime switches');
+maternalAdminOp('put', '/admin/maternal/flags', 'Turn Mama Cares surfaces on or off (no deploy)', { body: updateMaternalFlagsSchema });
+maternalAdminOp('get', '/admin/maternal/assignment', 'Which doctors new mothers are assigned to, in rotation');
+maternalAdminOp('put', '/admin/maternal/assignment', 'Limit rotation to specialties (empty = every doctor)', { body: assignmentSettingsSchema });
+maternalAdminOp('get', '/admin/maternal/patients', 'Maternal patients, those with urgent open alerts first', { query: maternal.adminPatientsQuery });
+maternalAdminOp('get', '/admin/maternal/patients/:id', 'A maternal patient: profile, visits, readings and alerts', { params: idParam });
+maternalAdminOp('patch', '/admin/maternal/patients/:id', 'Assign (or clear) the doctor who receives this patient’s alerts', { params: idParam, body: maternal.assignDoctorSchema });
+maternalAdminOp('get', '/admin/maternal/alerts', 'Alerts queue with each alert’s assigned doctor (open and urgent first)', { query: maternal.adminAlertsQuery });
+maternalAdminOp('post', '/admin/maternal/alerts/:id/acknowledge', 'Acknowledge an alert', { params: idParam, body: maternal.alertNoteSchema, errors: { 409: 'ALERT_RESOLVED' } });
+maternalAdminOp('post', '/admin/maternal/alerts/:id/escalate', 'Escalate an alert to another doctor', { params: idParam, body: maternal.escalateSchema, errors: { 409: 'ALERT_RESOLVED' } });
+maternalAdminOp('post', '/admin/maternal/alerts/:id/resolve', 'Close an alert', { params: idParam, body: maternal.alertNoteSchema });
+maternalAdminOp('get', '/admin/maternal/packages', 'Mama Cares consultation packages (USD; priced like Instant Doctor packages)');
+maternalAdminOp('post', '/admin/maternal/packages', 'Create a Mama Cares package', { body: maternal.maternalPackageSchema, ok: { 201: adminJson } });
+maternalAdminOp('patch', '/admin/maternal/packages/:id', 'Edit a Mama Cares package (only the fields sent change)', { params: idParam, body: maternal.updateMaternalPackageSchema });
+maternalAdminOp('get', '/admin/maternal/appointments', 'Consultations booked with Mama Cares packages and their payment state', { query: maternal.adminListQuery });
+maternalAdminOp('get', '/admin/maternal/content', 'All maternal content, drafts included');
+maternalAdminOp('post', '/admin/maternal/content', 'Create maternal content', { body: maternal.contentSchema, ok: { 201: adminJson } });
+maternalAdminOp('patch', '/admin/maternal/content/:id', 'Edit maternal content', { params: idParam, body: maternal.updateContentSchema });
+maternalAdminOp('delete', '/admin/maternal/content/:id', 'Delete maternal content', { params: idParam, ok: { 204: null } });
+maternalAdminOp('get', '/admin/maternal/plan', 'Mama Cares Plus settings: price, trial, calls, doctor pay per call, call hours');
+maternalAdminOp('put', '/admin/maternal/plan', 'Change Mama Cares Plus settings (no deploy)', { body: plan.updatePlanSettingsSchema });
+maternalAdminOp('get', '/admin/maternal/subscriptions', 'Mama Cares Plus members and trials', { query: maternal.adminSubscriptionsQuery });
+maternalAdminOp('post', '/admin/maternal/subscriptions/grant', 'Give a mother one period of Mama Cares Plus without payment', { body: maternal.grantSchema });
+maternalAdminOp('get', '/admin/maternal/conversations', 'Mothers’ chats with their doctors, newest first (waiting = unanswered)', { query: maternal.conversationsQuery });
+maternalAdminOp('get', '/admin/maternal/conversations/:pregnancyId/messages', 'One chat', { params: z.object({ pregnancyId: z.string() }), query: maternal.messagesQuery });
+maternalAdminOp('post', '/admin/maternal/conversations/:pregnancyId/messages', 'Reply for the care team', { params: z.object({ pregnancyId: z.string() }), body: maternal.replySchema, ok: { 201: adminJson } });
+maternalAdminOp('get', '/admin/maternal/waitlist', 'Mama Cares waitlist sign-ups', { query: maternal.adminListQuery });
+
 // ─── Document ────────────────────────────────────────────────────────────────
 
 const OVERVIEW = `
@@ -2982,6 +3170,266 @@ Connect with \`io(BASE_URL, { auth: { token } })\`. You join your personal room 
 | \`payment:updated\` | \`{ reference, status, purpose }\` |
 `.trim();
 
+
+// ─── Community ───────────────────────────────────────────────────────────────
+// Everything except /community/config and /community/policy answers 404 FEATURE_DISABLED while the
+// `community` switch is off. Writing also needs: accepted rules, the waiting period, a confirmed phone
+// (posts, replies and questions), group membership, and posting open (the kill switch closes it at once).
+
+const communityJson = z.record(z.string(), z.unknown());
+const COMMUNITY_OFF = 'FEATURE_DISABLED — the community (or this part of it) is switched off · NOT_FOUND';
+const COMMUNITY_WRITE =
+  'POSTING_CLOSED · SUSPENDED · RULES_NOT_ACCEPTED · WAITING_PERIOD (details.until) · PHONE_NOT_VERIFIED · NOT_A_MEMBER';
+const communityOp = (method: Method, path: string, summary: string, extra: Partial<Operation> = {}) =>
+  op(method, `/community${path}`, {
+    tag: 'Community',
+    summary,
+    role: 'user',
+    ...(path.includes(':id') ? { params: idParam } : {}),
+    ok: { 200: communityJson },
+    ...extra,
+    errors: { 404: COMMUNITY_OFF, ...extra.errors },
+  });
+/** Writing in the community. Past the daily limit it answers 429 DAILY_LIMIT. */
+const communityWriteOp = (method: Method, path: string, summary: string, extra: Partial<Operation> = {}) =>
+  communityOp(method, path, summary, { ok: { 201: communityJson }, ...extra, errors: { 403: COMMUNITY_WRITE, ...extra.errors } });
+const communityAdminOp = (method: Method, path: string, summary: string, extra: Partial<Operation> = {}) =>
+  op(method, `/admin/community${path}`, {
+    tag: 'Community admin',
+    summary,
+    description: 'Requires an **admin** access token, the `community` admin area and a community role (moderator or lead; full admins are leads).',
+    ...(path.includes(':id') && !path.includes(':userId') ? { params: idParam } : {}),
+    ok: { 200: adminJson },
+    ...extra,
+    errors: { 403: 'NOT_COMMUNITY_STAFF · LEAD_ONLY · FORBIDDEN', ...extra.errors },
+  });
+
+op('get', '/community/config', { tag: 'Community', summary: 'Whether the community is on, with its rules and limits (always answers)', auth: false, ok: { 200: communityJson } });
+op('get', '/community/policy', { tag: 'Community', summary: 'The published community policy (a placeholder until approved)', auth: false, ok: { 200: communityJson } });
+
+communityOp('get', '/me', 'My community state: name, rules, waiting period, phone, suspension');
+communityOp('put', '/me', 'Change my community display name', { body: community.displayNameSchema, errors: { 422: 'NAME_NOT_ALLOWED' } });
+communityOp('get', '/me/posts', 'My posts, including those waiting for a moderator', { query: paginationQuery });
+communityOp('post', '/rules/accept', 'Accept the community rules; the version is recorded', { body: community.acceptRulesSchema, errors: { 422: 'RULES_CHANGED · NAME_NOT_ALLOWED' } });
+communityOp('post', '/phone/start', 'Text me a code to confirm my phone number', { body: community.phoneStartSchema, errors: { 409: 'OTP_RATE_LIMITED', 503: 'SERVICE_UNAVAILABLE — no SMS provider is set up' } });
+communityOp('post', '/phone/confirm', 'Confirm my phone number with the code', { body: community.phoneConfirmSchema, errors: { 409: 'PHONE_IN_USE', 422: 'WRONG_CODE' } });
+communityOp('post', '/appeals', 'Appeal my suspension, once', { body: community.appealSchema, ok: { 201: communityJson }, errors: { 409: 'ALREADY_APPEALED' } });
+communityOp('get', '/notices', 'My community notices: replies, decisions and session reminders', { query: paginationQuery });
+communityOp('post', '/notices/read', 'Mark my community notices as read', { ok: { 204: null } });
+communityOp('post', '/check', 'Check a draft for emergency signs before posting (nothing is stored)', { body: community.checkSchema });
+
+communityOp('get', '/groups', 'All groups, with my membership');
+communityOp('get', '/groups/:id', 'One group: description, rules and moderators');
+communityOp('post', '/groups/:id/join', 'Join a group, or ask to join an invite-only group', { errors: { 403: 'SUSPENDED · RULES_NOT_ACCEPTED · WAITING_PERIOD · REMOVED_FROM_GROUP', 409: 'GROUP_FULL' } });
+communityOp('post', '/groups/:id/leave', 'Leave a group', { ok: { 204: null } });
+communityOp('put', '/groups/:id/mute', 'Mute or unmute a group', { body: community.muteSchema, errors: { 403: 'NOT_A_MEMBER' } });
+communityOp('get', '/feed', 'Posts from the groups I joined; the same order for everyone', { query: community.feedQuery });
+communityOp('get', '/groups/:id/posts', 'One group’s posts, pinned first; `q` searches them', { query: community.groupFeedQuery, errors: { 403: 'NOT_A_MEMBER — invite-only group' } });
+
+communityWriteOp('post', '/groups/:id/posts', 'Post in a group. `held: true` means a moderator checks it first', { body: community.postSchema, errors: { 422: 'LINKS_NOT_ALLOWED' } });
+communityWriteOp('post', '/groups/:id/polls', 'Start a poll on an allowed topic', { body: community.pollSchema, errors: { 422: 'LINKS_NOT_ALLOWED · DUPLICATE_OPTIONS' } });
+communityWriteOp('post', '/groups/:id/milestones', 'Share my pregnancy week with one group', { body: community.milestoneSchema, errors: { 409: 'ALREADY_SHARED', 422: 'NO_MILESTONE' } });
+communityOp('get', '/posts/:id', 'One post');
+communityWriteOp('patch', '/posts/:id', 'Edit my post, shortly after posting', { body: community.editPostSchema, ok: { 200: communityJson }, errors: { 409: 'EDIT_WINDOW_CLOSED', 422: 'LINKS_NOT_ALLOWED' } });
+communityOp('delete', '/posts/:id', 'Delete my post', { ok: { 204: null } });
+communityWriteOp('put', '/posts/:id/vote', 'Vote on a post: 1, -1, or 0 to take it back', { body: community.voteSchema, ok: { 200: communityJson }, errors: { 409: 'OWN_CONTENT' } });
+communityWriteOp('put', '/posts/:id/me-too', 'Add or remove "Me too"', { body: community.meTooSchema, ok: { 200: communityJson } });
+communityWriteOp('post', '/posts/:id/poll-vote', 'Vote in a poll, once', { body: community.pollVoteSchema, ok: { 200: communityJson }, errors: { 409: 'POLL_CLOSED · ALREADY_VOTED' } });
+communityOp('get', '/posts/:id/replies', 'Replies, oldest first; build the thread from `parentId`', { query: community.repliesQuery });
+communityWriteOp('post', '/posts/:id/replies', 'Reply to a post or to a reply', { body: community.replySchema, errors: { 403: `${COMMUNITY_WRITE} · SESSION_REPLIES_RESTRICTED`, 422: 'LINKS_NOT_ALLOWED' } });
+communityWriteOp('patch', '/replies/:id', 'Edit my reply, shortly after posting', { body: community.editReplySchema, ok: { 200: communityJson }, errors: { 409: 'EDIT_WINDOW_CLOSED', 422: 'LINKS_NOT_ALLOWED' } });
+communityOp('delete', '/replies/:id', 'Delete my reply', { ok: { 204: null } });
+communityWriteOp('put', '/replies/:id/vote', 'Vote on a reply', { body: community.voteSchema, ok: { 200: communityJson }, errors: { 409: 'OWN_CONTENT' } });
+
+communityOp('post', '/reports', 'Report a post, reply, question or member', { body: community.reportSchema, ok: { 200: communityJson, 201: communityJson }, errors: { 409: 'OWN_CONTENT' } });
+communityOp('get', '/blocks', 'Members I blocked');
+communityOp('put', '/blocks/:id', 'Block a member (by member id): neither sees the other', { ok: { 204: null } });
+communityOp('delete', '/blocks/:id', 'Unblock a member', { ok: { 204: null } });
+
+communityOp('get', '/sessions', 'Doctor Q&A nights in my groups', { query: community.sessionsQuery });
+communityOp('get', '/sessions/:id', 'One session, with approved questions (no names) and mine');
+communityWriteOp('post', '/sessions/:id/questions', 'Send a question for a moderator to approve', { body: community.questionSchema, errors: { 409: 'QUESTIONS_CLOSED', 422: 'LINKS_NOT_ALLOWED' } });
+communityOp('delete', '/questions/:id', 'Withdraw my question', { ok: { 204: null } });
+communityOp('get', '/doctor/sessions', 'Sessions I am the doctor for', { role: 'doctor' });
+communityOp('get', '/doctor/sessions/:id', 'One of my sessions, with approved questions', { role: 'doctor' });
+communityOp('post', '/doctor/sessions/:id/answers', 'Answer in my session’s thread', { role: 'doctor', body: community.answerSchema, ok: { 201: communityJson }, errors: { 403: 'POSTING_CLOSED', 409: 'SESSION_CLOSED · QUESTION_NOT_APPROVED' } });
+communityOp('get', '/doctor/escalations', 'Clinical questions moderators sent me', { role: 'doctor', query: community.escalationsQuery });
+communityOp('post', '/doctor/escalations/:id/close', 'Record my opinion and close it', { role: 'doctor', body: community.outcomeSchema, ok: { 204: null } });
+
+communityAdminOp('get', '/overview', 'Switches, who is on duty, counts and what is missing before launch');
+communityAdminOp('put', '/flags', 'Change the switches (any moderator may turn the kill switch on; the rest is for leads)', { body: updateCommunityFlagsSchema });
+communityAdminOp('get', '/queue', 'Moderation queue: open reports grouped by item, urgent first', { query: community.queueQuery });
+communityAdminOp('post', '/actions', 'Take a moderation action, with a reason', { body: community.actionSchema, ok: { 201: adminJson }, errors: { 404: 'NOT_FOUND', 409: 'NO_CHANGE · STILL_HELD · ALREADY_DELETED · ALREADY_SUSPENDED · ALREADY_ESCALATED · LEGAL_CONTACT_NOT_SET', 422: 'NO_AUTHOR · NOT_CONTENT · GROUP_REQUIRED · DOCTOR_REQUIRED · NOT_A_DOCTOR' } });
+communityAdminOp('get', '/actions', 'Earlier decisions about an item or a member', { query: community.historyQuery });
+communityAdminOp('get', '/suspensions', 'Members suspended now', { query: paginationQuery });
+communityAdminOp('get', '/appeals', 'Appeals', { query: community.appealsQuery });
+communityAdminOp('post', '/appeals/:id/decision', 'Decide an appeal (never the moderator who suspended them)', { body: community.appealDecisionSchema, errors: { 403: 'SAME_MODERATOR · NOT_COMMUNITY_STAFF', 409: 'NO_CHANGE' } });
+communityAdminOp('get', '/escalations', 'Clinical and legal escalations', { query: community.escalationsQuery });
+communityAdminOp('post', '/escalations/:id/close', 'Record the outcome and close it', { body: community.outcomeSchema, ok: { 204: null } });
+communityAdminOp('get', '/groups', 'All groups');
+communityAdminOp('post', '/groups', 'Create a group', { body: community.createGroupSchema, ok: { 201: adminJson } });
+communityAdminOp('patch', '/groups/:id', 'Change or archive a group', { body: community.updateGroupSchema, ok: { 204: null } });
+communityAdminOp('put', '/groups/:id/moderators', 'Set a group’s moderators', { body: community.groupModeratorsSchema, ok: { 204: null } });
+communityAdminOp('get', '/groups/:id/members', 'Members, join requests or removed members', { query: community.membersQuery });
+communityAdminOp('post', '/groups/:id/requests/:userId', 'Approve or decline a join request', { params: idParam.extend({ userId: z.string() }), body: community.joinDecisionSchema, ok: { 204: null } });
+communityAdminOp('post', '/groups/:id/invites', 'Invite someone by their account email', { body: community.inviteSchema, ok: { 204: null } });
+communityAdminOp('get', '/groups/:id/posts', 'A group’s posts with their status', { query: paginationQuery });
+communityAdminOp('post', '/groups/:id/threads', 'Start a pinned staff thread', { body: community.staffThreadSchema, ok: { 201: adminJson } });
+communityAdminOp('get', '/posts/:id', 'A whole thread with every status');
+communityAdminOp('put', '/posts/:id/pin', 'Pin or unpin a staff thread or session', { body: community.pinSchema });
+communityAdminOp('post', '/posts/:id/replies', 'Reply as the Mama Cares team', { body: community.editReplySchema, ok: { 201: adminJson } });
+communityAdminOp('put', '/replies/:id/pin', 'Pin or unpin an answer', { body: community.pinSchema });
+communityAdminOp('get', '/sessions', 'Doctor sessions', { query: paginationQuery });
+communityAdminOp('post', '/sessions', 'Schedule a doctor session', { body: community.createSessionSchema, ok: { 201: adminJson } });
+communityAdminOp('get', '/sessions/:id', 'A session with its questions and answers');
+communityAdminOp('patch', '/sessions/:id', 'Change, cancel or end a session', { body: community.updateSessionSchema });
+communityAdminOp('post', '/sessions/:id/answers', 'Reply in the session thread, or type the doctor’s answer for them', { body: community.staffAnswerSchema, ok: { 201: adminJson } });
+communityAdminOp('post', '/questions/:id/decision', 'Approve or reject a question', { body: community.questionDecisionSchema });
+communityAdminOp('get', '/doctors', 'Doctors to choose from');
+communityAdminOp('get', '/staff', 'Staff who can moderate, with their community role');
+communityAdminOp('put', '/staff/:id', 'Give, change or remove a community role', { body: community.staffRoleSchema, ok: { 204: null } });
+communityAdminOp('get', '/roster', 'The duty roster between two times', { query: community.rosterQuery });
+communityAdminOp('post', '/roster', 'Add a shift', { body: community.shiftSchema, ok: { 201: adminJson } });
+communityAdminOp('delete', '/roster/:id', 'Remove a shift', { ok: { 204: null } });
+communityAdminOp('get', '/audit', 'The audit log', { query: community.auditQuery });
+
+// ─── Assistant ───────────────────────────────────────────────────────────────
+// Off unless ASSISTANT_ENABLED=true and the app's runtime flag is on; disabled routes answer 404 FEATURE_DISABLED.
+// Consent and data deletion always work for a signed-in user.
+
+const ASSISTANT_OFF = 'FEATURE_DISABLED — the assistant (or this part of it) is switched off';
+const assistantJson = z.record(z.string(), z.unknown());
+const assistantApp = z.object({ app: z.enum(['instant_doctor', 'mama_cares']).default('instant_doctor') });
+const assistantOp = (method: Method, path: string, o: Omit<Operation, 'tag' | 'ok'> & { ok?: Operation['ok'] }) =>
+  op(method, path, { tag: 'Assistant', ok: { 200: assistantJson }, ...o, errors: { 404: ASSISTANT_OFF, ...o.errors } });
+const assistantAdminOp = (method: Method, path: string, summary: string, extra: Partial<Operation> = {}) =>
+  op(method, path, {
+    tag: 'Assistant admin',
+    summary,
+    description: 'Requires an **admin** access token and the `assistant` admin area (switches: `settings`; dashboard also `overview`).',
+    ok: { 200: adminJson },
+    ...extra,
+    errors: { 404: ASSISTANT_OFF, ...extra.errors },
+  });
+
+// Every signed-in assistant route reads the X-Timezone header (an IANA name such as Europe/London):
+// quiet hours and the daily message limit follow the person's own clock.
+assistantOp('get', '/assistant/config', { summary: 'Which assistant parts are on (always answers)', auth: false, errors: {} });
+assistantOp('post', '/assistant/public/ask', {
+  summary: 'Landing-site help: rules and published help articles only, nothing stored (10/min per IP)',
+  auth: false,
+  body: z.object({ text: z.string().min(1).max(500) }),
+});
+assistantOp('get', '/assistant/consent', { summary: 'My marketing, survey-contact and outreach answers', role: 'user', errors: {} });
+assistantOp('put', '/assistant/consent', { summary: 'Change my consent (takes effect on the next request)', role: 'user', body: assistantConsentSchema, errors: {} });
+assistantOp('delete', '/assistant/data', { summary: 'Delete my assistant transcripts and feedback (consent answers are kept)', role: 'user', errors: {} });
+assistantOp('get', '/assistant/conversation', { summary: 'My latest assistant conversation in this app, with messages', role: 'user', query: assistantApp });
+assistantOp('get', '/assistant/conversations/:id', { summary: 'One of my assistant conversations', role: 'user', params: idParam });
+assistantOp('post', '/assistant/messages', {
+  summary: 'Send the assistant a message; returns my message and its reply (rules first, model last)',
+  role: 'user',
+  body: z.object({ app: z.enum(['instant_doctor', 'mama_cares']).optional(), conversationId: z.string().optional(), text: z.string().min(1).max(2000) }),
+  ok: { 201: assistantJson },
+});
+assistantOp('post', '/assistant/conversations/:id/handoff', {
+  summary: 'Ask for a person from the support team',
+  role: 'user',
+  params: idParam,
+  body: z.object({ note: z.string().max(500).optional() }),
+  ok: { 200: assistantJson, 201: assistantJson },
+});
+assistantOp('get', '/assistant/unread', { summary: 'Unread assistant and staff messages', role: 'user', query: assistantApp });
+assistantOp('get', '/assistant/greeting', {
+  summary: 'The in-app greeting, when the outreach rules allow one',
+  description: 'Send `X-Timezone` (IANA name): no greeting between 20:00 and 08:00 on that clock. Pushes go only to people whose app has sent it.',
+  role: 'user',
+  query: assistantApp,
+});
+assistantOp('post', '/assistant/conversations/:id/typing', {
+  summary: 'She is typing: shown to the team in the admin for 6 seconds unless repeated',
+  description: 'Send every few seconds while she types, and `typing: false` when she stops. Kept in memory only, never stored.',
+  role: 'user',
+  params: idParam,
+  body: z.object({ typing: z.boolean().optional() }),
+  ok: { 204: null },
+});
+assistantOp('put', '/assistant/push-token', {
+  summary: "Save this device's push token (apps with their own token, such as Mama Cares; never writes users.fcm_token)",
+  role: 'user',
+  body: z.object({ app: z.enum(['instant_doctor', 'mama_cares']), token: z.string().min(20).max(512), platform: z.enum(['android', 'ios', 'web']) }),
+  errors: {},
+});
+assistantOp('delete', '/assistant/push-token', {
+  summary: "Forget this device's push token (on sign-out)",
+  role: 'user',
+  body: z.object({ token: z.string().min(20).max(512) }),
+  errors: {},
+});
+assistantOp('get', '/assistant/feedback/prompt', {
+  summary: 'Whether to show the survey (once per user, never after it was answered or dismissed)',
+  role: 'user',
+  query: assistantApp.extend({ source: z.enum(['survey', 'onboarding', 'assistant']).optional() }),
+});
+assistantOp('post', '/assistant/feedback', { summary: 'Submit the survey or feedback', role: 'user', body: assistantFeedbackSchema, ok: { 201: assistantJson } });
+assistantOp('post', '/assistant/feedback/dismiss', { summary: 'Dismiss the survey for good', role: 'user', body: assistantDismissSchema });
+assistantOp('get', '/assistant/offer', {
+  summary: 'The one plan offer to show now, or null (marketing consent, once a week, never during a problem)',
+  role: 'user',
+  query: assistantApp,
+});
+assistantOp('post', '/assistant/offers/:key/respond', {
+  summary: 'Record "accepted" or "Not now" for an offer',
+  role: 'user',
+  params: z.object({ key: z.string() }),
+  body: z.object({ app: z.enum(['instant_doctor', 'mama_cares']).optional(), event: z.enum(['accepted', 'declined']) }),
+});
+assistantOp('get', '/assistant/onboarding', { summary: 'The onboarding walk-through steps (Mama Cares)', role: 'user', query: assistantApp });
+assistantOp('get', '/assistant/navigation', {
+  summary: 'Where a screen or feature is in the app',
+  role: 'user',
+  query: assistantApp.extend({ topic: z.string().min(1).max(100) }),
+});
+
+assistantAdminOp('get', '/admin/assistant/flags', 'Assistant switches');
+assistantAdminOp('put', '/admin/assistant/flags', 'Change assistant switches', { body: updateAssistantFlagsSchema });
+assistantAdminOp('get', '/admin/assistant/conversations', 'Inbox: conversations, filter by app, status or handoff state', { query: assistantAdmin.conversationsQuery });
+assistantAdminOp('get', '/admin/assistant/conversations/:id', 'Transcript, account status, appointments and handoffs', { params: idParam });
+assistantAdminOp('get', '/admin/assistant/conversations/:id/live', 'Is the user typing, and when the last message arrived (poll while the chat is open)', { params: idParam });
+assistantAdminOp('post', '/admin/assistant/conversations/:id/typing', 'Staff is typing: sent to the user\'s app as the `assistant:typing` socket event', {
+  params: idParam,
+  body: z.object({ typing: z.boolean().optional() }),
+});
+assistantAdminOp('post', '/admin/assistant/conversations/:id/take-over', 'Take over from the assistant', { params: idParam });
+assistantAdminOp('post', '/admin/assistant/conversations/:id/release', 'Hand back to the assistant', { params: idParam });
+assistantAdminOp('post', '/admin/assistant/conversations/:id/messages', 'Reply as staff (shown to the user, labelled staff)', {
+  params: idParam,
+  body: assistantAdmin.staffReplySchema,
+  ok: { 201: adminJson },
+});
+assistantAdminOp('post', '/admin/assistant/handoffs/:id/assign', 'Assign a handoff (to yourself by default)', { params: idParam, body: assistantAdmin.assignSchema });
+assistantAdminOp('post', '/admin/assistant/handoffs/:id/resolve', 'Resolve a handoff', { params: idParam });
+assistantAdminOp('post', '/admin/assistant/test/send', 'Test tool: send one proactive message (check-in, greeting or plan offer) to one patient account now', {
+  description:
+    'Kinds: `mama_cares_check_in`, `mama_cares_offer`, `instant_doctor_greeting` (with the outreach push when the account has a push token), `instant_doctor_offer` (`offer`: `family_care` or `consultation`). Skips the timing and consent rules; `normallyBlockedBy` lists, in plain words, what would stop it right now. Offers use the real price and never push. Needs that app\'s assistant switched on (409 `ASSISTANT_OFF`); 409 `NO_PRICE` when no price is set up. Only when `ASSISTANT_TEST_TOOLS=true` and never against the live database (404 otherwise).',
+  body: assistantTesttools.testSendSchema,
+  ok: { 201: adminJson },
+});
+assistantAdminOp('post', '/admin/assistant/test/check-in', 'Test tool: send the Mama Cares check-in to one patient account now', {
+  description:
+    'Skips the timing rules (a day after joining, once only, quiet hours, once a week) so the team can see the check-in in the app. Needs the Mama Cares assistant switched on (409 `ASSISTANT_OFF` otherwise). Only when `ASSISTANT_TEST_TOOLS=true` and never against the live database (404 otherwise).',
+  body: z.object({ email: z.string().email() }),
+  ok: { 201: adminJson },
+});
+assistantAdminOp('get', '/admin/assistant/feedback', 'Feedback reports with filters and free-text search', { query: assistantAdmin.feedbackQuery });
+assistantAdminOp('get', '/admin/assistant/feedback/summary', 'Feedback reason breakdown', { query: assistantAdmin.feedbackQuery });
+assistantAdminOp('get', '/admin/assistant/feedback/export', 'Feedback reports as CSV', { query: assistantAdmin.feedbackQuery });
+assistantAdminOp('get', '/admin/assistant/dashboard', 'Outreach, sales, handoffs and model cost', { query: assistantAdmin.dashboardQuery });
+assistantAdminOp('get', '/admin/assistant/articles', 'Help articles', { query: assistantKb.listArticlesQuery });
+assistantAdminOp('post', '/admin/assistant/articles', 'New help article (draft)', { body: assistantKb.articleInputSchema, ok: { 201: adminJson } });
+assistantAdminOp('patch', '/admin/assistant/articles/:id', 'Edit a help article (new version, back to draft)', { params: idParam, body: assistantKb.articleUpdateSchema });
+assistantAdminOp('post', '/admin/assistant/articles/:id/publish', 'Publish, naming the product reviewer', { params: idParam, body: assistantKb.publishSchema });
+assistantAdminOp('post', '/admin/assistant/articles/:id/unpublish', 'Unpublish', { params: idParam });
+
 export function buildOpenApiDocument(serverUrl: string) {
   return new OpenApiGeneratorV31(registry.definitions).generateDocument({
     openapi: '3.1.0',
@@ -3007,6 +3455,12 @@ export function buildOpenApiDocument(serverUrl: string) {
           'Uploads for every purpose: avatars, chat, lab results, doctor documents, blog and product images',
       },
       { name: 'Misc' },
+      { name: 'Maternal', description: 'Mama Cares: pregnancy profile, schedule, readings, alerts and booking (feature-flagged)' },
+      { name: 'Maternal admin', description: 'Mama Cares admin: patients, alerts queue, packages, content, waitlist, switches' },
+      { name: 'Assistant', description: 'In-app assistant: help chat, survey, consent, offers and onboarding (feature-flagged)' },
+      { name: 'Assistant admin', description: 'Assistant inbox and handoffs, feedback reports, help articles, outreach and sales dashboard' },
+      { name: 'Community', description: 'Mama Cares community: groups, posts, replies, polls, reports and doctor Q&A nights (feature-flagged). No messages between members.' },
+      { name: 'Community admin', description: 'Moderation queue, appeals, groups, duty roster, doctor sessions, audit log and switches' },
       { name: 'System' },
     ],
   });

@@ -1158,3 +1158,108 @@ export const VideoCallCredentials = z
     appSign: z.string(),
   })
   .meta({ id: 'VideoCallCredentials' });
+
+// ─── Mama Cares (maternal) ───────────────────────────────────────────────────
+
+const isoDate = z.iso.date().meta({ example: '2027-03-14' });
+const MaternalDoctor = z
+  .object({ id, firstName: z.string().nullable(), lastName: z.string().nullable(), specialization: z.string().nullable() })
+  .meta({ id: 'MaternalDoctor' });
+
+export const Maternal = {
+  Config: z
+    .object({
+      enabled: z.boolean(),
+      landing: z.boolean(),
+      waitlist: z.boolean(),
+      clinical: z
+        .record(z.string(), z.unknown())
+        .meta({ description: 'Thresholds, schedule weeks and sign-off status. PENDING CLINICAL SIGN-OFF until `signOff.status` is "approved".' }),
+      killSwitch: z.boolean(),
+    })
+    .meta({ id: 'MaternalConfig' }),
+  Pregnancy: z
+    .object({
+      id,
+      status: z.enum(['active', 'postpartum', 'closed']),
+      lmpDate: isoDate,
+      dueDate: isoDate,
+      datedBy: z.enum(['lmp', 'due_date']),
+      gestation: z.object({ weeks: z.number().int(), days: z.number().int() }).nullable(),
+      parity: z.number().int().nullable(),
+      bloodGroup: z.string().nullable(),
+      isHighRisk: z.boolean().meta({ description: 'Set only by a doctor' }),
+      highRiskNote: z.string().nullable(),
+      highRiskSetAt: nullableDateTime,
+      assignedDoctor: MaternalDoctor.nullable(),
+      deliveryDate: isoDate.nullable(),
+      deliveryNotes: z.string().nullable(),
+      babyNickname: z.string().nullable(),
+      birthFacility: z.string().nullable(),
+      emergencyContacts: z.array(
+        z.object({ id: z.string(), name: z.string(), relationship: z.string(), phone: z.string(), isPrimary: z.boolean() }),
+      ),
+      conditions: z.array(z.string()),
+      pregnancyHistory: z.string().nullable(),
+      preferences: z.record(z.string(), z.union([z.string(), z.boolean()])),
+      createdAt: dateTime,
+      updatedAt: dateTime,
+    })
+    .meta({ id: 'MaternalPregnancy' }),
+  Visit: z
+    .object({
+      id,
+      phase: z.enum(['antenatal', 'postpartum']),
+      kind: z.string(),
+      label: z.string(),
+      weekOfPregnancy: z.number().int().nullable(),
+      dueDate: isoDate,
+      status: z.enum(['upcoming', 'completed', 'missed', 'cancelled']),
+      completedAt: nullableDateTime,
+      notes: z.string().nullable(),
+      appointmentId: id.nullable(),
+    })
+    .meta({ id: 'MaternalVisit' }),
+  Vital: z
+    .object({
+      id,
+      systolic: z.number().int().nullable(),
+      diastolic: z.number().int().nullable(),
+      weightKg: z.number().nullable(),
+      glucoseMmol: z.number().nullable(),
+      fetalMovements: z.number().int().nullable(),
+      fetalMovementMinutes: z.number().int().nullable(),
+      measuredAt: dateTime,
+      note: z.string().nullable(),
+      createdAt: dateTime,
+    })
+    .meta({ id: 'MaternalVital' }),
+  Alert: z
+    .object({
+      id,
+      kind: z.string(),
+      severity: z.enum(['urgent', 'attention']),
+      status: z.enum(['open', 'acknowledged', 'escalated', 'resolved']),
+      message: z.string().meta({ description: 'Neutral review request; never a diagnosis' }),
+      vitalId: id.nullable(),
+      assignedDoctor: MaternalDoctor.nullable(),
+      createdAt: dateTime,
+      acknowledgedAt: nullableDateTime,
+      escalatedAt: nullableDateTime,
+      resolvedAt: nullableDateTime,
+    })
+    .meta({ id: 'MaternalAlert' }),
+  Content: z
+    .object({
+      id,
+      kind: z.enum(['baby_week', 'daily_tip']),
+      week: z.number().int().nullable(),
+      title: z.string(),
+      body: z.string(),
+      status: z.enum(['draft', 'published']),
+      sortOrder: z.number().int(),
+      createdAt: dateTime,
+      updatedAt: dateTime,
+    })
+    .meta({ id: 'MaternalContent' }),
+};

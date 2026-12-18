@@ -13,3 +13,6 @@ export * from './mail.js';
 export * from './hmo.js';
 export * from './doctor-payouts.js';
 export * from './marketing.js';
+export * from './maternal.js';
+export * from './assistant.js';
+export * from './community.js';

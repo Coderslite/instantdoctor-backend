@@ -49,6 +49,9 @@ import { adminRouter } from './modules/admin/admin.routes.js';
 import { pharmacyPortalRouter } from './modules/pharmacy-portal/pharmacy-portal.routes.js';
 import { hmoPortalRouter } from './modules/hmo-portal/hmo-portal.routes.js';
 import { subscriptionsRouter } from './modules/subscriptions/subscriptions.routes.js';
+import { adminMaternalRouter, maternalRouter } from './modules/maternal/maternal.routes.js';
+import { adminAssistantRouter, assistantRouter } from './modules/assistant/assistant.routes.js';
+import { adminCommunityRouter, communityRouter } from './modules/community/community.routes.js';
 
 export const apiRouter = Router();
 
@@ -60,6 +63,9 @@ apiRouter.use('/admin/hmo-applications', adminHmoApplicationsRouter);
 apiRouter.use('/admin/pharmacy-applications', adminPharmacyApplicationsRouter);
 apiRouter.use('/admin/doctor-applications', adminDoctorApplicationsRouter);
 apiRouter.use('/admin/download-clicks', adminDownloadClicksRouter);
+apiRouter.use('/admin/maternal', adminMaternalRouter);
+apiRouter.use('/admin/assistant', adminAssistantRouter);
+apiRouter.use('/admin/community', adminCommunityRouter);
 apiRouter.use('/admin', adminRouter);
 apiRouter.use('/pharmacy-portal', pharmacyPortalRouter);
 apiRouter.use('/hmo-portal', hmoPortalRouter);
@@ -90,6 +96,9 @@ apiRouter.use('/anonymous-questions', anonymousRouter);
 apiRouter.use('/reports', reportsRouter);
 apiRouter.use('/waitlist', waitlistRouter);
 apiRouter.use('/download-clicks', downloadClicksRouter);
+apiRouter.use('/maternal', maternalRouter);
+apiRouter.use('/assistant', assistantRouter);
+apiRouter.use('/community', communityRouter);
 apiRouter.use('/uploads', uploadsRouter);
 apiRouter.use('/files', filesRouter);
 apiRouter.use('/', settingsRouter); // /settings, /currencies, /video-call
