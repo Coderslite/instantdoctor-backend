@@ -32,8 +32,16 @@ export const maternalFlagsSchema = z.object({
 export type MaternalFlags = z.infer<typeof maternalFlagsSchema>;
 export type MaternalFlag = keyof MaternalFlags;
 
-export const updateMaternalFlagsSchema = maternalFlagsSchema
-  .partial()
+// No defaults here: a change names only the switches it changes, and the rest keep their value.
+// (`.partial()` on the schema above would fill every missing switch with its `false` default.)
+export const updateMaternalFlagsSchema = z
+  .object({
+    app: z.boolean().optional(),
+    admin: z.boolean().optional(),
+    landing: z.boolean().optional(),
+    waitlist: z.boolean().optional(),
+    notifyDoctors: z.boolean().optional(),
+  })
   .strict()
   .refine((v) => Object.keys(v).length > 0, 'At least one flag is required');
 

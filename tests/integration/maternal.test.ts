@@ -53,6 +53,17 @@ describe('maternal module', () => {
       expect((await as(patient.token).get('/maternal/pregnancy')).body).toEqual({ pregnancy: null });
     });
 
+    it('changes only the switch it is given', async () => {
+      const admin = as(await adminToken());
+      await admin.put('/admin/maternal/flags', { app: true });
+      const on = await admin.put('/admin/maternal/flags', { admin: true });
+      expect(on.status).toBe(200);
+      expect(on.body).toEqual({ app: true, admin: true, landing: false, waitlist: false, notifyDoctors: false });
+      const off = await admin.put('/admin/maternal/flags', { app: false });
+      expect(off.body).toEqual({ app: false, admin: true, landing: false, waitlist: false, notifyDoctors: false });
+      expect((await admin.put('/admin/maternal/flags', {})).status).toBeGreaterThanOrEqual(400);
+    });
+
     it('serves the clinical values with their sign-off status', async () => {
       const { body } = await api().get('/api/v1/maternal/config');
       expect(body.clinical.signOff.status).toBe('pending');
