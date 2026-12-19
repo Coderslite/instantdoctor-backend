@@ -5,8 +5,8 @@
  * community.screening-config.ts.
  */
 export const COMMUNITY_CONFIG = {
-  /** OWNER DECISION. Hours after the account was created before it can join, post, reply or vote. Reading is immediate. */
-  waitingPeriodHours: 24,
+  /** OWNER DECISION. Hours after the account was created before it can join, post, reply or vote. Reading is immediate. 0 = no wait (off for now, at the owner's request; was 24). */
+  waitingPeriodHours: 0,
 
   /** OWNER DECISION. Per user, over the last 24 hours. */
   rateLimits: { posts: 5, replies: 30, votes: 200, reports: 20, questions: 3 },

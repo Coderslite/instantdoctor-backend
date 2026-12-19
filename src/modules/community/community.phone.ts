@@ -45,9 +45,8 @@ export function setPhoneRequiredForTests(required: boolean | undefined) {
   requiredOverride = required;
 }
 
-/** Whether posting needs a confirmed phone. Can only be switched off away from the live database. */
-export function phoneRequired(target = databaseConfig.target): boolean {
-  if (target === 'live') return true;
+/** Whether posting needs a confirmed phone (COMMUNITY_PHONE_CHECK). */
+export function phoneRequired(): boolean {
   return requiredOverride ?? env.COMMUNITY_PHONE_CHECK === 'on';
 }
 

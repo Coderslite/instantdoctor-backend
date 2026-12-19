@@ -374,7 +374,7 @@ Chat, video, payments, wallet and payouts are not touched or used.
 
 ## Trying it locally
 
-1. Backend `.env`: `COMMUNITY_PHONE_CHECK=off` to post without a phone check (ignored on the live database, where it is always on), or `COMMUNITY_SMS_PROVIDER=log` (codes are written to the server log; refused on the live database). Restart the backend.
+1. Backend `.env`: `COMMUNITY_PHONE_CHECK=off` to post without a phone check (since 19 December 2026 this is the default everywhere, live included, until there is an SMS provider), or `COMMUNITY_SMS_PROVIDER=log` (codes are written to the server log; refused on the live database). Restart the backend.
 2. Admin `.env.local`: `NEXT_PUBLIC_COMMUNITY=on`. Restart the admin.
 3. Admin → Community switches: turn on Community, Posting and Doctor sessions. Then create a group.
 4. A test account must be older than the waiting period (24 hours) to join, post or vote.

@@ -9,7 +9,7 @@ import { COMMUNITY_CONFIG } from '../../src/modules/community/community.config.j
 import { setCommunityFlags, type CommunityFlags } from '../../src/modules/community/community.flags.js';
 import { purgeExpiredCommunityData } from '../../src/modules/community/community.jobs.js';
 import { communityNoticesSettled } from '../../src/modules/community/community.notify.js';
-import { phoneRequired, setPhoneRequiredForTests, setSmsSenderForTests } from '../../src/modules/community/community.phone.js';
+import { setPhoneRequiredForTests, setSmsSenderForTests } from '../../src/modules/community/community.phone.js';
 import { reviewDueAt } from '../../src/modules/community/community.reports.js';
 import { screen, setScreeningModelForTests } from '../../src/modules/community/community.screening.js';
 import { sendSessionReminders } from '../../src/modules/community/community.sessions.js';
@@ -20,7 +20,7 @@ import { api, auth, createDoctor, createUser, inHours, resetDatabase } from '../
 
 const HOUR = 3_600_000;
 const C = COMMUNITY_CONFIG;
-const original = structuredClone({ rateLimits: C.rateLimits, readOnlyWhenNobodyOnDuty: C.readOnlyWhenNobodyOnDuty, legalContact: C.legalContact });
+const original = structuredClone({ waitingPeriodHours: C.waitingPeriodHours, rateLimits: C.rateLimits, readOnlyWhenNobodyOnDuty: C.readOnlyWhenNobodyOnDuty, legalContact: C.legalContact });
 let mail: OutgoingMail[] = [];
 
 const flags = (patch: Partial<CommunityFlags>) => db.transaction((tx) => setCommunityFlags(tx, patch));
@@ -132,7 +132,16 @@ describe('switches', () => {
 });
 
 describe('before posting', () => {
+  it('with no waiting period set, a brand new account can join and post', async () => {
+    expect(C.waitingPeriodHours).toBe(0);
+    const g = await group();
+    const fresh = await member(g, { createdAt: new Date() });
+    expect((await C$(fresh.token, 'get', '/me').expect(200)).body.waitUntil).toBeNull();
+    await post(fresh.token, g);
+  });
+
   it('a new account reads at once but cannot join or post until the waiting period ends', async () => {
+    C.waitingPeriodHours = 24;
     const g = await group();
     const ada = await member(g);
     await post(ada.token, g);
@@ -148,7 +157,7 @@ describe('before posting', () => {
     expect(JSON.stringify((await C$(fresh.token, 'post', `/groups/${g}/posts`, { body: 'x' }).expect(403)).body)).toContain('PHONE_NOT_VERIFIED');
   });
 
-  it('the phone check can be switched off for testing, but never on live', async () => {
+  it('the phone check can be switched off', async () => {
     const g = await group();
     const user = await createUser({ createdAt: new Date(Date.now() - 48 * HOUR), country: 'NG' });
     await C$(user.token, 'post', '/rules/accept', { version: C.rules.version }).expect(200);
@@ -158,7 +167,6 @@ describe('before posting', () => {
     setPhoneRequiredForTests(false);
     expect((await C$(user.token, 'get', '/me')).body.phoneVerified).toBe(true);
     await post(user.token, g);
-    expect(phoneRequired('live')).toBe(true);
   });
 
   it('needs the rules accepted (the version is recorded) and a phone confirmed by code', async () => {

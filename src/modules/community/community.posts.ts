@@ -658,6 +658,8 @@ export async function setMeToo(userId: string, postId: string, on: boolean) {
     await assertMayWrite(tx, userId, 'vote');
     await assertMember(userId, post.groupId, tx);
     const mine = and(eq(communityReactions.postId, postId), eq(communityReactions.userId, userId));
+    // The post is locked first: adding a reaction takes a shared lock on it, so two people at the same moment would deadlock.
+    await tx.select({ id: communityPosts.id }).from(communityPosts).where(eq(communityPosts.id, postId)).for('update');
     const [result] = on
       ? await tx.insert(communityReactions).ignore().values({ id: newId(), postId, userId })
       : await tx.delete(communityReactions).where(mine);
