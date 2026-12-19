@@ -32,7 +32,7 @@ export function setSmsSenderForTests(sender: SmsSender | null | undefined) {
   override = sender;
 }
 
-/** Null until an SMS provider is chosen and added here: then nobody can verify, so nobody can post. */
+/** Null until an SMS provider is chosen and added here. While null, posting needs no confirmed phone. */
 export function smsSender(): SmsSender | null {
   if (override !== undefined) return override;
   if (env.COMMUNITY_SMS_PROVIDER === 'log' && databaseConfig.target !== 'live') return logSender;
@@ -45,9 +45,9 @@ export function setPhoneRequiredForTests(required: boolean | undefined) {
   requiredOverride = required;
 }
 
-/** Whether posting needs a confirmed phone (COMMUNITY_PHONE_CHECK). */
+/** Whether posting needs a confirmed phone: COMMUNITY_PHONE_CHECK is on and codes can be sent. Without an SMS provider it is always off. */
 export function phoneRequired(): boolean {
-  return requiredOverride ?? env.COMMUNITY_PHONE_CHECK === 'on';
+  return requiredOverride ?? (env.COMMUNITY_PHONE_CHECK === 'on' && smsSender() !== null);
 }
 
 const DAY = 86_400_000;

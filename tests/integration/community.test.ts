@@ -1,5 +1,6 @@
 import { eq } from 'drizzle-orm';
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { env } from '../../src/config/env.js';
 import { closeDatabase, db } from '../../src/db/client.js';
 import * as t from '../../src/db/schema/index.js';
 import { setMailSink, type OutgoingMail } from '../../src/integrations/mail/transport.js';
@@ -9,7 +10,7 @@ import { COMMUNITY_CONFIG } from '../../src/modules/community/community.config.j
 import { setCommunityFlags, type CommunityFlags } from '../../src/modules/community/community.flags.js';
 import { purgeExpiredCommunityData } from '../../src/modules/community/community.jobs.js';
 import { communityNoticesSettled } from '../../src/modules/community/community.notify.js';
-import { setPhoneRequiredForTests, setSmsSenderForTests } from '../../src/modules/community/community.phone.js';
+import { phoneRequired, setPhoneRequiredForTests, setSmsSenderForTests } from '../../src/modules/community/community.phone.js';
 import { reviewDueAt } from '../../src/modules/community/community.reports.js';
 import { screen, setScreeningModelForTests } from '../../src/modules/community/community.screening.js';
 import { sendSessionReminders } from '../../src/modules/community/community.sessions.js';
@@ -155,6 +156,22 @@ describe('before posting', () => {
     expect(JSON.stringify((await C$(fresh.token, 'post', `/groups/${g}/posts`, { body: 'x' }).expect(403)).body)).toContain('WAITING_PERIOD');
     await db.update(t.users).set({ createdAt: new Date(Date.now() - 25 * HOUR) }).where(eq(t.users.id, fresh.id));
     expect(JSON.stringify((await C$(fresh.token, 'post', `/groups/${g}/posts`, { body: 'x' }).expect(403)).body)).toContain('PHONE_NOT_VERIFIED');
+  });
+
+  it('without an SMS provider the phone check is off, even when the setting is on', () => {
+    const before = env.COMMUNITY_PHONE_CHECK;
+    setPhoneRequiredForTests(undefined);
+    env.COMMUNITY_PHONE_CHECK = 'on';
+    try {
+      setSmsSenderForTests(null);
+      expect(phoneRequired()).toBe(false);
+      setSmsSenderForTests({ send: async () => {} });
+      expect(phoneRequired()).toBe(true);
+      env.COMMUNITY_PHONE_CHECK = 'off';
+      expect(phoneRequired()).toBe(false);
+    } finally {
+      env.COMMUNITY_PHONE_CHECK = before;
+    }
   });
 
   it('the phone check can be switched off', async () => {

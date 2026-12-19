@@ -159,9 +159,9 @@ const schema = z
 
     // ── Mama Cares community (src/modules/community). The switches live in app_settings
     // and all start off; the rest of its settings are in community.config.ts. ──
-    /** Texts the phone codes. `none`: nobody can confirm a phone, so nobody can post. `log` writes codes to the server log (never on a live database). */
+    /** Texts the phone codes. `none`: no codes can be sent, so the phone check stays off. `log` writes codes to the server log (never on a live database). */
     COMMUNITY_SMS_PROVIDER: z.enum(['none', 'log']).default('none'),
-    /** `off`: posting needs no confirmed phone. Off for now everywhere, at the owner's request, as there is no SMS provider yet. */
+    /** `off`: posting needs no confirmed phone. Off for now everywhere, at the owner's request, as there is no SMS provider yet. `on` does nothing until there is one. */
     COMMUNITY_PHONE_CHECK: z.enum(['on', 'off']).default('off'),
     /** Reads posts the rules are unsure about. `none`: those posts wait for a moderator. */
     COMMUNITY_SCREENING_PROVIDER: z.enum(['anthropic', 'none']).default('none'),
