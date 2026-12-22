@@ -58,9 +58,9 @@ describe('maternal module', () => {
       await admin.put('/admin/maternal/flags', { app: true });
       const on = await admin.put('/admin/maternal/flags', { admin: true });
       expect(on.status).toBe(200);
-      expect(on.body).toEqual({ app: true, admin: true, landing: false, waitlist: false, notifyDoctors: false });
+      expect(on.body).toEqual({ app: true, admin: true, landing: false, waitlist: false, notifyDoctors: false, memories: true });
       const off = await admin.put('/admin/maternal/flags', { app: false });
-      expect(off.body).toEqual({ app: false, admin: true, landing: false, waitlist: false, notifyDoctors: false });
+      expect(off.body).toEqual({ app: false, admin: true, landing: false, waitlist: false, notifyDoctors: false, memories: true });
       expect((await admin.put('/admin/maternal/flags', {})).status).toBeGreaterThanOrEqual(400);
     });
 

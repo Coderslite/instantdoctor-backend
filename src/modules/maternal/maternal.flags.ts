@@ -28,6 +28,8 @@ export const maternalFlagsSchema = z.object({
    * confirmed to handle the `maternal_alert` push type safely.
    */
   notifyDoctors: z.boolean().default(false),
+  /** Her private memory book (photos and notes). */
+  memories: z.boolean().default(true),
 });
 export type MaternalFlags = z.infer<typeof maternalFlagsSchema>;
 export type MaternalFlag = keyof MaternalFlags;
@@ -41,6 +43,7 @@ export const updateMaternalFlagsSchema = z
     landing: z.boolean().optional(),
     waitlist: z.boolean().optional(),
     notifyDoctors: z.boolean().optional(),
+    memories: z.boolean().optional(),
   })
   .strict()
   .refine((v) => Object.keys(v).length > 0, 'At least one flag is required');

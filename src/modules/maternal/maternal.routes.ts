@@ -21,6 +21,7 @@ import {
 } from './maternal.flags.js';
 import { assignmentSettingsSchema, getAssignmentSettings, setAssignmentSettings } from './maternal.assignment.js';
 import * as care from './maternal.care.js';
+import * as memories from './maternal.memories.js';
 import * as plan from './maternal.plan.js';
 import * as schemas from './maternal.schemas.js';
 import * as service from './maternal.service.js';
@@ -45,6 +46,7 @@ maternalRouter.get('/config', async (_req, res) => {
     enabled: flags.app,
     landing: flags.landing,
     waitlist: flags.waitlist,
+    memories: flags.app && flags.memories,
     clinical: {
       signOff: CLINICAL_SIGN_OFF,
       thresholds: MATERNAL_THRESHOLDS,
@@ -161,6 +163,23 @@ maternalRouter.get('/symptoms', ...patient, async (req, res) => {
 });
 maternalRouter.post('/symptoms', ...patient, async (req, res) => {
   res.status(201).json(await care.addSymptom(currentUser(req).userId, parse(schemas.symptomSchema, req.body)));
+});
+const memoryRoutes = [...patient, requireMaternalFlag('memories')];
+maternalRouter.get('/memories', ...memoryRoutes, async (req, res) => {
+  res.json(await memories.listMemories(currentUser(req).userId, parse(schemas.memoriesQuery, req.query)));
+});
+maternalRouter.post('/memories', ...memoryRoutes, async (req, res) => {
+  res.status(201).json(await memories.createMemory(currentUser(req).userId, parse(schemas.memorySchema, req.body)));
+});
+maternalRouter.get('/memories/:id', ...memoryRoutes, async (req, res) => {
+  res.json(await memories.getMemory(currentUser(req).userId, String(req.params.id)));
+});
+maternalRouter.patch('/memories/:id', ...memoryRoutes, async (req, res) => {
+  res.json(await memories.updateMemory(currentUser(req).userId, String(req.params.id), parse(schemas.memoryUpdateSchema, req.body)));
+});
+maternalRouter.delete('/memories/:id', ...memoryRoutes, async (req, res) => {
+  await memories.deleteMemory(currentUser(req).userId, String(req.params.id));
+  res.status(204).end();
 });
 maternalRouter.get('/birth-prep', ...patient, async (req, res) => {
   res.json(await care.getBirthPrep(currentUser(req).userId));

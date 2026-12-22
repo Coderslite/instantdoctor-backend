@@ -380,3 +380,60 @@ export async function withResolvedUrls<T, K extends keyof T>(
     return copy;
   });
 }
+
+/**
+ * A user's own ready files of one purpose, in the order asked for. Throws
+ * when any id is not theirs, not ready, or of another purpose.
+ */
+export async function ownedReadyFiles(userId: string, fileIds: readonly string[], purpose: FilePurpose): Promise<FileRow[]> {
+  const ids = [...new Set(fileIds)];
+  if (ids.length !== fileIds.length) throw unprocessable('DUPLICATE_FILES', 'The same photo was added twice');
+  if (!ids.length) return [];
+  const rows = await db
+    .select()
+    .from(files)
+    .where(
+      and(
+        inArray(files.id, ids),
+        eq(files.ownerType, 'user'),
+        eq(files.ownerId, userId),
+        eq(files.purpose, purpose),
+        eq(files.status, 'ready'),
+        isNull(files.deletedAt),
+      ),
+    );
+  if (rows.length !== ids.length) throw unprocessable('FILE_NOT_USABLE', 'One of the photos could not be used. Please add it again.');
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  return ids.map((id) => byId.get(id)!);
+}
+
+/** Short-lived links for many files at once, by id. Missing or deleted files are left out. */
+export async function fileUrlsById(fileIds: readonly string[]): Promise<Map<string, string>> {
+  const ids = [...new Set(fileIds)];
+  if (!ids.length) return new Map();
+  const rows = await db
+    .select()
+    .from(files)
+    .where(and(inArray(files.id, ids), isNull(files.deletedAt)));
+  const urls = await Promise.all(rows.map(async (r) => [r.id, (await urlFor(r)).url] as const));
+  return new Map(urls);
+}
+
+/** Marks files deleted and removes the stored objects (best effort). */
+export async function removeFiles(fileIds: readonly string[]): Promise<void> {
+  const ids = [...new Set(fileIds)];
+  if (!ids.length) return;
+  const rows = await db
+    .select()
+    .from(files)
+    .where(and(inArray(files.id, ids), isNull(files.deletedAt)));
+  if (!rows.length) return;
+  await db.update(files).set({ deletedAt: new Date() }).where(inArray(files.id, rows.map((r) => r.id)));
+  await Promise.all(
+    rows.map((r) =>
+      storage()
+        .remove(r.storageKey, r.visibility)
+        .catch((err: unknown) => logger.warn({ err, fileId: r.id }, 'Could not remove a deleted file')),
+    ),
+  );
+}

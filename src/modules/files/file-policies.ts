@@ -93,6 +93,20 @@ export const FILE_POLICIES = {
     uploaders: ['pharmacy', 'admin'],
     description: 'Pharmacy logo or storefront image',
   },
+  community_image: {
+    visibility: 'private',
+    contentTypes: WEB_IMAGES,
+    maxBytes: 8 * MB,
+    uploaders: ['patient'],
+    description: 'Photo on a Mama Cares community post or reply',
+  },
+  memory_photo: {
+    visibility: 'private',
+    contentTypes: PHOTOS,
+    maxBytes: 12 * MB,
+    uploaders: ['patient'],
+    description: 'Photo in a Mama Cares memory, seen only by the mother',
+  },
 } as const satisfies Record<string, FilePolicy>;
 
 export type FilePurpose = keyof typeof FILE_POLICIES;

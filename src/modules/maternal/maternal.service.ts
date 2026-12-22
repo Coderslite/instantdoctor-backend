@@ -54,10 +54,10 @@ const addDays = (iso: string, days: number) => toIso(new Date(toDate(iso).getTim
 const daysBetween = (from: string, to: string) => Math.round((toDate(to).getTime() - toDate(from).getTime()) / DAY);
 
 /** First day of the last period, from whichever date the patient gave. */
-const lmpOf = (p: Pick<Pregnancy, 'lmpDate' | 'dueDate'>) => p.lmpDate ?? addDays(p.dueDate!, -PREGNANCY_LENGTH_DAYS);
+export const lmpOf = (p: Pick<Pregnancy, 'lmpDate' | 'dueDate'>) => p.lmpDate ?? addDays(p.dueDate!, -PREGNANCY_LENGTH_DAYS);
 const dueOf = (p: Pick<Pregnancy, 'lmpDate' | 'dueDate'>) => p.dueDate ?? addDays(p.lmpDate!, PREGNANCY_LENGTH_DAYS);
 
-function gestationOn(p: Pick<Pregnancy, 'lmpDate' | 'dueDate'>, on: string) {
+export function gestationOn(p: Pick<Pregnancy, 'lmpDate' | 'dueDate'>, on: string) {
   const days = Math.max(0, daysBetween(lmpOf(p), on));
   return { weeks: Math.floor(days / 7), days: days % 7 };
 }

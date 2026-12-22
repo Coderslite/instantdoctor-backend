@@ -225,3 +225,38 @@ export const conversationsQuery = z.object({
 });
 export const adminSubscriptionsQuery = z.object({ ...list, status: z.enum(['member', 'all']).default('all') });
 export const grantSchema = z.object({ userId: id }).strict();
+
+// ─── Memories (her private memory book) ─────────────────────────────────────
+
+export const MEMORY_PHOTOS_MAX = 10;
+const memoryFields = {
+  about: z.enum(['me', 'baby', 'us']),
+  title: z.string().trim().min(1).max(120),
+  note: z.string().trim().max(5000).nullable(),
+  /** The day it happened. Defaults to today. Never in the future. */
+  happenedOn: isoDate,
+  /** Her uploads with purpose `memory_photo`, in order. */
+  photoFileIds: z.array(id).max(MEMORY_PHOTOS_MAX),
+  isFavourite: z.boolean(),
+};
+export const memorySchema = z
+  .object({
+    ...memoryFields,
+    about: memoryFields.about.default('me'),
+    note: memoryFields.note.optional(),
+    happenedOn: isoDate.optional(),
+    photoFileIds: memoryFields.photoFileIds.default([]),
+    isFavourite: memoryFields.isFavourite.default(false),
+  })
+  .strict();
+export const memoryUpdateSchema = z
+  .object(memoryFields)
+  .partial()
+  .strict()
+  .refine((v) => Object.keys(v).length > 0, 'Nothing to change');
+export const memoriesQuery = z.object({
+  ...list,
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+  about: z.enum(['me', 'baby', 'us']).optional(),
+  favourites: z.enum(['true', 'false']).transform((v) => v === 'true').optional(),
+});
