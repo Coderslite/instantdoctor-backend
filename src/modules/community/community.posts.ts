@@ -10,6 +10,7 @@ import {
   communityProfiles,
   communityReactions,
   communityReplies,
+  communitySavedPosts,
   communityVotes,
   users,
   type CommunityContentStatus,
@@ -20,6 +21,9 @@ import { newId } from '../../lib/ids.js';
 import { page, type Pagination } from '../../lib/pagination.js';
 import { assertMayWrite, assertMember, ensureProfile, hiddenUserIds, myPregnancyWeek, readableGroup } from './community.access.js';
 import { COMMUNITY_CONFIG } from './community.config.js';
+import { getCommunityFlags } from './community.flags.js';
+import { attachImages, checkImages, mediaOf, reactionsOf, reactionView } from './community.media.js';
+import type { ImageInput } from './community.schemas.js';
 import { notifyMembers } from './community.notify.js';
 import { alertIfUrgent, reportFromScreening } from './community.reports.js';
 import { DEFAULT_EMERGENCY_NUMBER, EMERGENCY_NUMBERS, emergencyMessage } from './community.screening-config.js';
@@ -132,19 +136,62 @@ async function pollsOf(userId: string, posts: Post[]) {
 const canEdit = (row: { createdAt: Date; status: CommunityContentStatus }, isYou: boolean) =>
   isYou && (row.status === 'visible' || row.status === 'held') && Date.now() - row.createdAt.getTime() < COMMUNITY_CONFIG.editWindowMinutes * 60_000;
 
+/** Kinds a member may reshare: not doctor sessions or team threads. */
+const RESHAREABLE: readonly CommunityPostKind[] = ['member', 'poll', 'milestone'];
+
+/** Shown in place of a reshared post she can no longer see. */
+const UNAVAILABLE = { available: false as const };
+
+/**
+ * The originals of these reshares, as she may see them: visible, in an
+ * active public group, from nobody blocked. Missing ones read as
+ * unavailable.
+ */
+async function sharedOf(userId: string, posts: Post[]): Promise<Map<string, object>> {
+  const ids = [...new Set(posts.map((p) => p.sharedPostId).filter((id): id is string => Boolean(id)))];
+  const out = new Map<string, object>();
+  if (!ids.length) return out;
+  const hidden = await hiddenUserIds(userId);
+  const rows = await db
+    .select({ post: communityPosts })
+    .from(communityPosts)
+    .innerJoin(communityGroups, eq(communityGroups.id, communityPosts.groupId))
+    .where(and(inArray(communityPosts.id, ids), eq(communityPosts.status, 'visible'), eq(communityGroups.status, 'active'), eq(communityGroups.visibility, 'public')));
+  const seen = rows.map((r) => r.post).filter((p) => !p.authorUserId || !hidden.has(p.authorUserId));
+  const views: Array<{ id: string }> = await serializePosts(userId, seen, false);
+  for (const view of views) out.set(view.id, view);
+  return out;
+}
+
 async function serializePosts(userId: string, posts: Post[], withBadges: boolean) {
   const ids = posts.map((p) => p.id);
   if (!ids.length) return [];
   const authorIds = posts.map((p) => p.authorUserId);
-  const [profiles, polls, votes, reactions, groups, badges] = await Promise.all([
+  const flags = await getCommunityFlags();
+  const [profiles, polls, votes, reactions, groups, badges, media, emoji, saved, shared] = await Promise.all([
     profilesOf(authorIds),
     pollsOf(userId, posts),
     db.select().from(communityVotes).where(and(eq(communityVotes.userId, userId), eq(communityVotes.targetType, 'post'), inArray(communityVotes.targetId, ids))),
     db.select({ postId: communityReactions.postId }).from(communityReactions).where(and(eq(communityReactions.userId, userId), inArray(communityReactions.postId, ids))),
-    db.select({ id: communityGroups.id, name: communityGroups.name }).from(communityGroups).where(inArray(communityGroups.id, [...new Set(posts.map((p) => p.groupId))])),
+    db
+      .select({ id: communityGroups.id, name: communityGroups.name, visibility: communityGroups.visibility })
+      .from(communityGroups)
+      .where(inArray(communityGroups.id, [...new Set(posts.map((p) => p.groupId))])),
     // Badges belong to one group, so they only show inside it.
     withBadges ? badgesIn(posts[0]!.groupId, authorIds) : new Map<string, string[]>(),
+    mediaOf('post', ids, flags),
+    reactionsOf(userId, 'post', ids, flags),
+    flags.community_sharing
+      ? db
+          .select({ postId: communitySavedPosts.postId })
+          .from(communitySavedPosts)
+          .where(and(eq(communitySavedPosts.userId, userId), inArray(communitySavedPosts.postId, ids)))
+      : [],
+    // Originals never carry a reshare of their own, so this stops here.
+    posts.some((p) => p.sharedPostId) ? sharedOf(userId, posts) : new Map<string, object>(),
   ]);
+  const savedIds = new Set(saved.map((r) => r.postId));
+  const publicGroups = new Set(groups.filter((g) => g.visibility === 'public').map((g) => g.id));
   const myVotes = new Map(votes.map((v) => [v.targetId, v.value]));
   const meToo = new Set(reactions.map((r) => r.postId));
   const groupNames = new Map(groups.map((g) => [g.id, g.name]));
@@ -179,8 +226,22 @@ async function serializePosts(userId: string, posts: Post[], withBadges: boolean
       milestoneWeek: p.milestoneWeek,
       sessionId: p.sessionId,
       poll: polls.get(p.id) ?? null,
+      /** Photos, in order; empty while photos are switched off. */
+      images: media.get(p.id) ?? [],
+      /** Emoji counts and hers; empty while reactions are switched off. */
+      reactions: reactionView(emoji, p.id),
       isEdited: Boolean(p.editedAt),
       canEdit: p.kind === 'member' && canEdit(p, isYou),
+      /** In her saved posts. */
+      isSaved: savedIds.has(p.id),
+      /** Only posts from public groups travel: an invite-only group's posts stay inside it. */
+      canReshare:
+        flags.community_sharing &&
+        p.status === 'visible' &&
+        publicGroups.has(p.groupId) &&
+        (p.sharedPostId ? shared.has(p.sharedPostId) : RESHAREABLE.includes(p.kind)),
+      /** A reshare: the post it shares, or `{ available: false }` once she can't see it. Null on other posts. */
+      shared: p.sharedPostId ? (shared.get(p.sharedPostId) ?? UNAVAILABLE) : null,
       createdAt: p.createdAt,
       lastActivityAt: p.lastActivityAt,
     };
@@ -311,13 +372,16 @@ export async function listReplies(userId: string, postId: string, pagination: Pa
   const authorIds = rows.map((r) => r.authorUserId);
   const ids = rows.map((r) => r.id);
   const doctorIds = rows.flatMap((r) => [r.authorKind === 'doctor' ? r.authorUserId : null, r.onBehalfOfDoctorId]).filter((v): v is string => Boolean(v));
-  const [profiles, badges, votes, doctors] = await Promise.all([
+  const flags = await getCommunityFlags();
+  const [profiles, badges, votes, doctors, media, emoji] = await Promise.all([
     profilesOf(authorIds),
     badgesIn(post.groupId, authorIds),
     ids.length
       ? db.select().from(communityVotes).where(and(eq(communityVotes.userId, userId), eq(communityVotes.targetType, 'reply'), inArray(communityVotes.targetId, ids)))
       : [],
     doctorIds.length ? db.select({ id: users.id, firstName: users.firstName, lastName: users.lastName }).from(users).where(inArray(users.id, doctorIds)) : [],
+    mediaOf('reply', ids, flags),
+    reactionsOf(userId, 'reply', ids, flags),
   ]);
   const myVotes = new Map(votes.map((v) => [v.targetId, v.value]));
   const doctorNames = new Map(doctors.map((d) => [d.id, doctorName(d)]));
@@ -367,6 +431,8 @@ export async function listReplies(userId: string, postId: string, pagination: Pa
       questionId: r.questionId,
       score: placeholder ? 0 : r.score,
       myVote: myVotes.get(r.id) ?? 0,
+      images: placeholder ? [] : (media.get(r.id) ?? []),
+      reactions: placeholder ? reactionView(new Map(), r.id) : reactionView(emoji, r.id),
       isPinned: Boolean(r.pinnedAt) && !placeholder,
       isEdited: Boolean(r.editedAt) && !placeholder,
       canEdit: r.authorKind === 'member' && canEdit(r, isYou),
@@ -398,12 +464,23 @@ export async function myPosts(userId: string, pagination: Pagination) {
  */
 async function publishPost(
   userId: string,
-  input: { groupId: string; kind: CommunityPostKind; title: string; body: string; milestoneWeek?: number; screened: string; holdAs?: string },
+  input: {
+    groupId: string;
+    kind: CommunityPostKind;
+    title: string;
+    body: string;
+    milestoneWeek?: number;
+    screened: string;
+    holdAs?: string;
+    images?: readonly ImageInput[];
+    sharedPostId?: string;
+  },
   extra?: (tx: Tx, postId: string) => Promise<void>,
 ) {
   await ensureProfile(userId);
   await assertMember(userId, input.groupId);
   assertPlainText(input.screened);
+  await checkImages(userId, input.images ?? []);
   let result = await screen(input.screened);
   if (input.holdAs) result = { ...result, status: 'held', flags: [...result.flags, input.holdAs] };
   const postId = newId();
@@ -422,9 +499,11 @@ async function publishPost(
       flags: result.flags,
       isEmergency: result.isEmergency,
       milestoneWeek: input.milestoneWeek ?? null,
+      sharedPostId: input.sharedPostId ?? null,
       lastActivityAt: now,
       createdAt: now,
     });
+    await attachImages(tx, userId, 'post', postId, input.images ?? []);
     await extra?.(tx, postId);
     await reportFromScreening(tx, { targetType: 'post', targetId: postId, targetUserId: userId, groupId: input.groupId, result });
   });
@@ -432,8 +511,8 @@ async function publishPost(
   return { post: await getPost(userId, postId), ...(await outcome(userId, result)) };
 }
 
-export const createPost = (userId: string, groupId: string, input: { body: string }) =>
-  publishPost(userId, { groupId, kind: 'member', title: '', body: input.body, screened: input.body });
+export const createPost = (userId: string, groupId: string, input: { body: string; images?: ImageInput[] }) =>
+  publishPost(userId, { groupId, kind: 'member', title: '', body: input.body, screened: input.body, images: input.images });
 
 export async function createPoll(userId: string, groupId: string, input: { topic: string; question: string; options: string[] }) {
   const labels = input.options.map((o) => o.trim());
@@ -455,8 +534,30 @@ export async function createPoll(userId: string, groupId: string, input: { topic
   );
 }
 
-/** "I reached week X": the week comes from her pregnancy profile, never from the request. Only when she asks. */
-export async function shareMilestone(userId: string, groupId: string, note: string) {
+/**
+ * A milestone. "I reached week X" (no moment, or 'week'): the week comes from
+ * her pregnancy profile, never from the request. Any other moment: its title
+ * comes from the fixed list in the config. Once per moment per group.
+ */
+export async function shareMilestone(userId: string, groupId: string, note: string, images: ImageInput[] = [], moment?: string) {
+  if (moment && moment !== 'week') {
+    const m = COMMUNITY_CONFIG.milestoneMoments.find((x) => x.key === moment);
+    if (!m) throw unprocessable('UNKNOWN_MILESTONE', 'Choose one of the milestones offered');
+    const [done] = await db
+      .select({ id: communityPosts.id })
+      .from(communityPosts)
+      .where(
+        and(
+          eq(communityPosts.authorUserId, userId),
+          eq(communityPosts.groupId, groupId),
+          eq(communityPosts.kind, 'milestone'),
+          eq(communityPosts.title, m.title),
+          ne(communityPosts.status, 'deleted'),
+        ),
+      );
+    if (done) throw conflict('ALREADY_SHARED', 'You have already shared this milestone here');
+    return publishPost(userId, { groupId, kind: 'milestone', title: m.title, body: note, screened: note, images });
+  }
   const week = await myPregnancyWeek(userId);
   if (!week) throw unprocessable('NO_MILESTONE', 'Add your due date first to share a milestone');
   const [again] = await db
@@ -471,7 +572,87 @@ export async function shareMilestone(userId: string, groupId: string, note: stri
       ),
     );
   if (again) throw conflict('ALREADY_SHARED', 'You have already shared this week here');
-  return publishPost(userId, { groupId, kind: 'milestone', title: `I reached week ${week}`, body: note, milestoneWeek: week, screened: note });
+  return publishPost(userId, { groupId, kind: 'milestone', title: `I reached week ${week}`, body: note, milestoneWeek: week, screened: note, images });
+}
+
+/**
+ * Reshares a post into one of her groups, with a few words of her own if
+ * she likes. A reshare of a reshare shares the original. Only posts from
+ * public groups can travel, so nothing leaves an invite-only group.
+ */
+export async function resharePost(userId: string, postId: string, input: { groupId: string; body: string }) {
+  if (!(await getCommunityFlags()).community_sharing) throw new AppError(404, 'FEATURE_DISABLED', 'Sharing is switched off');
+  await ensureProfile(userId);
+  const { post: seen, group } = await readablePost(userId, postId);
+  const [original] = seen.sharedPostId ? await db.select().from(communityPosts).where(eq(communityPosts.id, seen.sharedPostId)) : [seen];
+  const [home] = original && original.id !== seen.id ? await db.select().from(communityGroups).where(eq(communityGroups.id, original.groupId)) : [group];
+  if (
+    !original ||
+    original.status !== 'visible' ||
+    !RESHAREABLE.includes(original.kind) ||
+    seen.status !== 'visible' ||
+    home?.status !== 'active' ||
+    home.visibility !== 'public' ||
+    group.visibility !== 'public'
+  ) {
+    throw forbidden('This post can’t be shared', 'NOT_SHAREABLE');
+  }
+  if (original.authorUserId && original.authorUserId !== userId && (await hiddenUserIds(userId)).has(original.authorUserId)) {
+    throw notFound('Post');
+  }
+  const body = input.body.trim();
+  return publishPost(userId, { groupId: input.groupId, kind: 'member', title: '', body, screened: body, sharedPostId: original.id });
+}
+
+/** Bookmarks a post she can read, or takes the bookmark away. Nobody is told. */
+export async function setSaved(userId: string, postId: string, saved: boolean) {
+  if (!(await getCommunityFlags()).community_sharing) throw new AppError(404, 'FEATURE_DISABLED', 'Saving is switched off');
+  await ensureProfile(userId);
+  if (!saved) {
+    await db.delete(communitySavedPosts).where(and(eq(communitySavedPosts.userId, userId), eq(communitySavedPosts.postId, postId)));
+    return { saved: false };
+  }
+  await readablePost(userId, postId);
+  await db.insert(communitySavedPosts).values({ userId, postId }).onDuplicateKeyUpdate({ set: { postId } });
+  return { saved: true };
+}
+
+/** Her saved posts, newest saved first. Ones she can no longer read are left out. */
+export async function savedPosts(userId: string, pagination: Pagination) {
+  if (!(await getCommunityFlags()).community_sharing) return page([], pagination);
+  await ensureProfile(userId);
+  const rows = await db
+    .select({ post: communityPosts })
+    .from(communitySavedPosts)
+    .innerJoin(communityPosts, eq(communityPosts.id, communitySavedPosts.postId))
+    .innerJoin(communityGroups, and(eq(communityGroups.id, communityPosts.groupId), eq(communityGroups.status, 'active')))
+    .leftJoin(
+      communityGroupMemberships,
+      and(
+        eq(communityGroupMemberships.groupId, communityPosts.groupId),
+        eq(communityGroupMemberships.userId, userId),
+        eq(communityGroupMemberships.status, 'active'),
+      ),
+    )
+    .where(
+      and(
+        eq(communitySavedPosts.userId, userId),
+        visibleOrOwn(userId),
+        or(eq(communityGroups.visibility, 'public'), isNotNull(communityGroupMemberships.userId)),
+        await notBlocked(userId),
+      ),
+    )
+    .orderBy(desc(communitySavedPosts.createdAt), desc(communityPosts.id))
+    .limit(pagination.limit)
+    .offset(pagination.offset);
+  return page(
+    await serializePosts(
+      userId,
+      rows.map((r) => r.post),
+      false,
+    ),
+    pagination,
+  );
 }
 
 async function bumpReplies(tx: Tx, postId: string, by: 1 | -1) {
@@ -494,7 +675,7 @@ async function notifyReply(post: Pick<Post, 'id' | 'groupId' | 'authorUserId'>, 
   notifyMembers([author], { kind: 'reply', title: 'New reply', body: 'Someone replied to your post in the community.', postId: post.id });
 }
 
-export async function createReply(userId: string, postId: string, input: { body: string; parentId?: string }) {
+export async function createReply(userId: string, postId: string, input: { body: string; parentId?: string; images?: ImageInput[] }) {
   await ensureProfile(userId);
   const { post } = await readablePost(userId, postId);
   if (post.kind === 'session') throw forbidden('Only the doctor and moderators reply in this thread', 'SESSION_REPLIES_RESTRICTED');
@@ -510,6 +691,7 @@ export async function createReply(userId: string, postId: string, input: { body:
   const depth = parent ? (tooDeep ? parent.depth : parent.depth + 1) : 1;
 
   assertPlainText(input.body);
+  await checkImages(userId, input.images ?? []);
   const result = await screen(input.body);
   const id = newId();
   await db.transaction(async (tx) => {
@@ -529,6 +711,7 @@ export async function createReply(userId: string, postId: string, input: { body:
       isEmergency: result.isEmergency,
       createdAt: new Date(),
     });
+    await attachImages(tx, userId, 'reply', id, input.images ?? []);
     if (result.status === 'visible') await bumpReplies(tx, postId, 1);
     await reportFromScreening(tx, { targetType: 'reply', targetId: id, targetUserId: userId, groupId: post.groupId, result });
   });

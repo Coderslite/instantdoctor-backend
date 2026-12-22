@@ -25,6 +25,7 @@ import { page, type Pagination } from '../../lib/pagination.js';
 import { activeSuspension } from './community.access.js';
 import { audit, type Actor } from './community.audit.js';
 import { COMMUNITY_CONFIG } from './community.config.js';
+import { mediaForModerators, type MediaView } from './community.media.js';
 import { notifyMembers } from './community.notify.js';
 import { doctorName, setContentStatus } from './community.posts.js';
 
@@ -43,6 +44,8 @@ interface Target {
   title: string | null;
   body: string | null;
   createdAt: Date | null;
+  /** Photos on a reported post or reply. */
+  images?: MediaView[];
 }
 
 async function loadTargets(refs: Array<{ type: CommunityTargetType; id: string }>): Promise<Map<string, Target>> {
@@ -71,6 +74,8 @@ async function loadTargets(refs: Array<{ type: CommunityTargetType; id: string }
     ...questions.map(({ question: q, groupId, title, postId }) => ({ type: 'question' as const, id: q.id, userId: q.userId, groupId, postId, status: q.status, title, body: q.body, createdAt: q.createdAt })),
     ...idsOf('user').map((id) => ({ type: 'user' as const, id, userId: id, groupId: null, postId: null, status: null, title: null, body: null, createdAt: null })),
   ];
+  const [postMedia, replyMedia] = await Promise.all([mediaForModerators('post', postIds), mediaForModerators('reply', replyIds)]);
+  for (const t of all) t.images = (t.type === 'post' ? postMedia.get(t.id) : t.type === 'reply' ? replyMedia.get(t.id) : undefined) ?? [];
   return new Map(all.map((t) => [`${t.type}:${t.id}`, t]));
 }
 
@@ -153,6 +158,7 @@ export async function queue(filters: { groupId?: string; source?: 'member' | 'sy
       status: t?.status ?? null,
       title: t?.title ?? null,
       body: t?.body ?? null,
+      images: t?.images ?? [],
       postId: t?.postId ?? null,
       groupId: t?.groupId ?? null,
       groupName: (t?.groupId && names.get(t.groupId)) || null,
@@ -464,6 +470,7 @@ export async function listEscalations(filter: EscalationFilter, pagination: Pagi
         note: e.note,
         title: t?.title ?? null,
         body: t?.body ?? null,
+        images: t?.images ?? [],
         status: e.status,
         outcome: e.outcome,
         createdAt: e.createdAt,

@@ -19,6 +19,15 @@ export const communityFlagsSchema = z.object({
   /** New posts, replies, votes, polls and questions. Reading stays on. */
   community_posting: z.boolean().default(false),
   community_doctor_sessions: z.boolean().default(false),
+  /**
+   * Photos on posts and replies. Nothing screens pictures automatically, so
+   * off until the owner turns it on; turning it off also hides every photo.
+   */
+  community_photos: z.boolean().default(false),
+  /** Emoji reactions on posts and replies. */
+  community_reactions: z.boolean().default(true),
+  /** Saving posts and resharing posts from public groups. */
+  community_sharing: z.boolean().default(true),
   /** On = posting is closed for everyone, whatever else is set. */
   community_kill_switch: z.boolean().default(false),
 });
@@ -30,6 +39,9 @@ export const updateCommunityFlagsSchema = z
     community: z.boolean().optional(),
     community_posting: z.boolean().optional(),
     community_doctor_sessions: z.boolean().optional(),
+    community_photos: z.boolean().optional(),
+    community_reactions: z.boolean().optional(),
+    community_sharing: z.boolean().optional(),
     community_kill_switch: z.boolean().optional(),
     reason: z.string().trim().min(3).max(1000),
   })

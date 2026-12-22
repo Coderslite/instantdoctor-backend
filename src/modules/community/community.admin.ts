@@ -24,6 +24,7 @@ import { COMMUNITY_CONFIG } from './community.config.js';
 import { assertKillSwitchOff, getCommunityFlags, onDutyNow, postingClosedBy, setCommunityFlags, type CommunityFlags } from './community.flags.js';
 import { activateMembership, memberCounts } from './community.groups.js';
 import { queueCounts } from './community.moderation.js';
+import { mediaForModerators } from './community.media.js';
 import { notifyMembers } from './community.notify.js';
 import { phoneRequired, smsSender } from './community.phone.js';
 import { assertPlainText, insertTeamReply, notifyReply } from './community.posts.js';
@@ -326,6 +327,7 @@ export async function thread(postId: string) {
     .orderBy(asc(communityReplies.createdAt))
     .limit(500);
   const p = row.post;
+  const [postMedia, replyMedia] = await Promise.all([mediaForModerators('post', [p.id]), mediaForModerators('reply', replies.map((r) => r.reply.id))]);
   return {
     id: p.id,
     groupId: p.groupId,
@@ -333,6 +335,7 @@ export async function thread(postId: string) {
     kind: p.kind,
     title: p.title,
     body: p.status === 'deleted' ? '' : p.body,
+    images: postMedia.get(p.id) ?? [],
     status: p.status,
     isPinned: Boolean(p.pinnedAt),
     authorUserId: p.authorUserId,
@@ -343,6 +346,7 @@ export async function thread(postId: string) {
       parentId: r.parentId,
       depth: r.depth,
       body: r.status === 'deleted' ? '' : r.body,
+      images: replyMedia.get(r.id) ?? [],
       status: r.status,
       authorUserId: r.authorKind === 'member' ? r.authorUserId : null,
       authorName: r.authorKind === 'member' ? (authorName ?? 'Member') : r.authorKind === 'doctor' || r.onBehalfOfDoctorId ? 'Doctor' : 'Mama Cares team',

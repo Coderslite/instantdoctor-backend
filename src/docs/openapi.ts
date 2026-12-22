@@ -3091,6 +3091,11 @@ maternalOp('get', '/maternal/symptoms', { summary: 'My symptom diary, newest fir
 maternalOp('post', '/maternal/symptoms', { summary: 'Add to my symptom diary', role: 'user', body: maternal.symptomSchema, ok: { 201: adminJson } });
 maternalOp('get', '/maternal/birth-prep', { summary: 'My birth-prep checklist ticks', role: 'user', ok: { 200: adminJson } });
 maternalOp('put', '/maternal/birth-prep', { summary: 'Tick or untick checklist items (merged)', role: 'user', body: maternal.birthPrepSchema, ok: { 200: adminJson } });
+maternalOp('get', '/maternal/memories', { summary: 'Her private memories, newest first (memories flag)', role: 'user', query: maternal.memoriesQuery, ok: { 200: adminJson } });
+maternalOp('post', '/maternal/memories', { summary: 'Add a memory with photos (memory_photo uploads)', role: 'user', body: maternal.memorySchema, ok: { 201: adminJson } });
+maternalOp('get', '/maternal/memories/:id', { summary: 'One of her memories', role: 'user', ok: { 200: adminJson } });
+maternalOp('patch', '/maternal/memories/:id', { summary: 'Change a memory; photos taken out are deleted', role: 'user', body: maternal.memoryUpdateSchema, ok: { 200: adminJson } });
+maternalOp('delete', '/maternal/memories/:id', { summary: 'Delete a memory and its photos', role: 'user', ok: { 204: null } });
 maternalOp('get', '/maternal/doctor/patients', {
   summary: 'Mama Cares patients assigned to me, with urgent-alert flags and messages waiting',
   role: 'doctor',
@@ -3210,6 +3215,12 @@ op('get', '/community/policy', { tag: 'Community', summary: 'The published commu
 communityOp('get', '/me', 'My community state: name, rules, waiting period, phone, suspension');
 communityOp('put', '/me', 'Change my community display name', { body: community.displayNameSchema, errors: { 422: 'NAME_NOT_ALLOWED' } });
 communityOp('get', '/me/posts', 'My posts, including those waiting for a moderator', { query: paginationQuery });
+communityOp('get', '/me/saved', 'Posts I saved, newest saved first (community_sharing)', { query: paginationQuery });
+communityOp('put', '/posts/:id/save', 'Save a post, or take it out of my saved posts (community_sharing)', { body: community.saveSchema, errors: { 404: 'FEATURE_DISABLED' } });
+communityWriteOp('post', '/posts/:id/reshare', 'Reshare a post from a public group into one of my groups (community_sharing)', {
+  body: community.reshareSchema,
+  errors: { 403: 'NOT_SHAREABLE · NOT_A_MEMBER', 404: 'FEATURE_DISABLED' },
+});
 communityOp('post', '/rules/accept', 'Accept the community rules; the version is recorded', { body: community.acceptRulesSchema, errors: { 422: 'RULES_CHANGED · NAME_NOT_ALLOWED' } });
 communityOp('post', '/phone/start', 'Text me a code to confirm my phone number', { body: community.phoneStartSchema, errors: { 409: 'OTP_RATE_LIMITED', 503: 'SERVICE_UNAVAILABLE — no SMS provider is set up' } });
 communityOp('post', '/phone/confirm', 'Confirm my phone number with the code', { body: community.phoneConfirmSchema, errors: { 409: 'PHONE_IN_USE', 422: 'WRONG_CODE' } });
@@ -3228,12 +3239,14 @@ communityOp('get', '/groups/:id/posts', 'One group’s posts, pinned first; `q` 
 
 communityWriteOp('post', '/groups/:id/posts', 'Post in a group. `held: true` means a moderator checks it first', { body: community.postSchema, errors: { 422: 'LINKS_NOT_ALLOWED' } });
 communityWriteOp('post', '/groups/:id/polls', 'Start a poll on an allowed topic', { body: community.pollSchema, errors: { 422: 'LINKS_NOT_ALLOWED · DUPLICATE_OPTIONS' } });
-communityWriteOp('post', '/groups/:id/milestones', 'Share my pregnancy week with one group', { body: community.milestoneSchema, errors: { 409: 'ALREADY_SHARED', 422: 'NO_MILESTONE' } });
+communityWriteOp('post', '/groups/:id/milestones', 'Share a milestone (my pregnancy week, or a moment from the list) with one group', { body: community.milestoneSchema, errors: { 409: 'ALREADY_SHARED', 422: 'NO_MILESTONE or UNKNOWN_MILESTONE' } });
 communityOp('get', '/posts/:id', 'One post');
 communityWriteOp('patch', '/posts/:id', 'Edit my post, shortly after posting', { body: community.editPostSchema, ok: { 200: communityJson }, errors: { 409: 'EDIT_WINDOW_CLOSED', 422: 'LINKS_NOT_ALLOWED' } });
 communityOp('delete', '/posts/:id', 'Delete my post', { ok: { 204: null } });
 communityWriteOp('put', '/posts/:id/vote', 'Vote on a post: 1, -1, or 0 to take it back', { body: community.voteSchema, ok: { 200: communityJson }, errors: { 409: 'OWN_CONTENT' } });
 communityWriteOp('put', '/posts/:id/me-too', 'Add or remove "Me too"', { body: community.meTooSchema, ok: { 200: communityJson } });
+communityWriteOp('put', '/posts/:id/reaction', 'Set, change or take back her emoji on a post (community_reactions)', { body: community.reactionSchema, ok: { 200: communityJson } });
+communityWriteOp('put', '/replies/:id/reaction', 'Set, change or take back her emoji on a reply (community_reactions)', { body: community.reactionSchema, ok: { 200: communityJson } });
 communityWriteOp('post', '/posts/:id/poll-vote', 'Vote in a poll, once', { body: community.pollVoteSchema, ok: { 200: communityJson }, errors: { 409: 'POLL_CLOSED · ALREADY_VOTED' } });
 communityOp('get', '/posts/:id/replies', 'Replies, oldest first; build the thread from `parentId`', { query: community.repliesQuery });
 communityWriteOp('post', '/posts/:id/replies', 'Reply to a post or to a reply', { body: community.replySchema, errors: { 403: `${COMMUNITY_WRITE} · SESSION_REPLIES_RESTRICTED`, 422: 'LINKS_NOT_ALLOWED' } });

@@ -12,6 +12,7 @@ import { actorFor, listAudit, type Actor } from './community.audit.js';
 import { COMMUNITY_CONFIG } from './community.config.js';
 import { getCommunityFlags, postingClosedBy, requireCommunity, updateCommunityFlagsSchema } from './community.flags.js';
 import * as groups from './community.groups.js';
+import * as media from './community.media.js';
 import * as moderation from './community.moderation.js';
 import { listNotices, markNoticesRead } from './community.notify.js';
 import { confirmPhone, startPhoneCheck } from './community.phone.js';
@@ -60,6 +61,11 @@ communityRouter.get('/config', async (_req, res) => {
     community: true,
     postingOpen: (await postingClosedBy(flags)) === null,
     doctorSessions: flags.community_doctor_sessions,
+    photos: flags.community_photos,
+    reactions: flags.community_reactions ? C.emojis : [],
+    sharing: flags.community_sharing,
+    milestoneMoments: C.milestoneMoments.map(({ key, emoji, title }) => ({ key, emoji, title })),
+    photoLimits: C.photos,
     waitingPeriodHours: C.waitingPeriodHours,
     editWindowMinutes: C.editWindowMinutes,
     maxReplyDepth: C.maxReplyDepth,
@@ -81,6 +87,7 @@ communityRouter.put('/me', ...member, async (req, res) => {
   res.json(await access.myState(me(req)));
 });
 communityRouter.get('/me/posts', ...member, async (req, res) => res.json(await posts.myPosts(me(req), parse(paginationQuery, req.query))));
+communityRouter.get('/me/saved', ...member, async (req, res) => res.json(await posts.savedPosts(me(req), parse(paginationQuery, req.query))));
 communityRouter.post('/rules/accept', ...member, async (req, res) => {
   const input = parse(s.acceptRulesSchema, req.body);
   await access.acceptRules(me(req), input.version, input.displayName);
@@ -127,7 +134,8 @@ communityRouter.post('/groups/:id/polls', ...member, async (req, res) => {
   res.status(201).json(await posts.createPoll(me(req), idOf(req), parse(s.pollSchema, req.body)));
 });
 communityRouter.post('/groups/:id/milestones', ...member, async (req, res) => {
-  res.status(201).json(await posts.shareMilestone(me(req), idOf(req), parse(s.milestoneSchema, req.body ?? {}).note));
+  const { note, images, moment } = parse(s.milestoneSchema, req.body ?? {});
+  res.status(201).json(await posts.shareMilestone(me(req), idOf(req), note, images, moment));
 });
 communityRouter.get('/posts/:id', ...member, async (req, res) => res.json(await posts.getPost(me(req), idOf(req))));
 communityRouter.patch('/posts/:id', ...member, async (req, res) => res.json(await posts.editPost(me(req), idOf(req), parse(s.editPostSchema, req.body))));
@@ -137,6 +145,11 @@ communityRouter.delete('/posts/:id', ...member, async (req, res) => {
 });
 communityRouter.put('/posts/:id/vote', ...member, async (req, res) => res.json(await posts.vote(me(req), 'post', idOf(req), parse(s.voteSchema, req.body).value)));
 communityRouter.put('/posts/:id/me-too', ...member, async (req, res) => res.json(await posts.setMeToo(me(req), idOf(req), parse(s.meTooSchema, req.body).on)));
+communityRouter.post('/posts/:id/reshare', ...member, async (req, res) => {
+  const { groupId, body } = parse(s.reshareSchema, req.body);
+  res.status(201).json(await posts.resharePost(me(req), idOf(req), { groupId, body }));
+});
+communityRouter.put('/posts/:id/save', ...member, async (req, res) => res.json(await posts.setSaved(me(req), idOf(req), parse(s.saveSchema, req.body).saved)));
 communityRouter.post('/posts/:id/poll-vote', ...member, async (req, res) =>
   res.json(await posts.votePoll(me(req), idOf(req), parse(s.pollVoteSchema, req.body).optionId)),
 );
@@ -152,6 +165,12 @@ communityRouter.delete('/replies/:id', ...member, async (req, res) => {
   await posts.deleteReply(me(req), idOf(req));
   res.status(204).end();
 });
+communityRouter.put('/posts/:id/reaction', ...member, async (req, res) =>
+  res.json(await media.setReaction(me(req), 'post', idOf(req), parse(s.reactionSchema, req.body).emoji)),
+);
+communityRouter.put('/replies/:id/reaction', ...member, async (req, res) =>
+  res.json(await media.setReaction(me(req), 'reply', idOf(req), parse(s.reactionSchema, req.body).emoji)),
+);
 communityRouter.put('/replies/:id/vote', ...member, async (req, res) => res.json(await posts.vote(me(req), 'reply', idOf(req), parse(s.voteSchema, req.body).value)));
 
 // ─── Reporting and blocking ──────────────────────────────────────────────────

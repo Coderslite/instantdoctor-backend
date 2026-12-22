@@ -19,6 +19,36 @@ export const COMMUNITY_CONFIG = {
 
   maxReplyDepth: 4,
   limits: { title: 150, body: 5000, reply: 2000, question: 1000 },
+  /** Photos on a post (and on an "I reached week X" milestone), and on a reply. */
+  photos: { perPost: 4, perReply: 1 },
+  /**
+   * OWNER DECISION. Moments a member can celebrate besides "I reached week X",
+   * in the order the app shows them. The title is always one of these, never
+   * her own words. Keys are stored nowhere but the title, so labels can be
+   * reworded; removing a key only stops new ones.
+   */
+  milestoneMoments: [
+    { key: 'first_scan', emoji: '🩻', title: 'I had my first scan' },
+    { key: 'heartbeat', emoji: '💓', title: 'I heard the heartbeat' },
+    { key: 'first_kick', emoji: '👣', title: 'I felt the first kick' },
+    { key: 'bump', emoji: '🤰', title: 'My bump is showing' },
+    { key: 'gender', emoji: '🎀', title: 'We found out boy or girl' },
+    { key: 'baby_shower', emoji: '🎁', title: 'We had our baby shower' },
+    { key: 'nursery', emoji: '🧸', title: 'The nursery is ready' },
+    { key: 'bag_packed', emoji: '🧳', title: 'My hospital bag is packed' },
+    { key: 'baby_here', emoji: '👶', title: 'Our baby is here!' },
+    { key: 'home', emoji: '🏡', title: 'We’re home with our baby' },
+    { key: 'first_smile', emoji: '😊', title: 'Baby’s first smile' },
+  ],
+  /** Emoji reactions, in the order the app shows them. Keys match COMMUNITY_EMOJIS. */
+  emojis: [
+    { key: 'heart', emoji: '❤️', label: 'Love' },
+    { key: 'hug', emoji: '🤗', label: 'Hug' },
+    { key: 'laugh', emoji: '😂', label: 'Haha' },
+    { key: 'wow', emoji: '😮', label: 'Wow' },
+    { key: 'pray', emoji: '🙏', label: 'Praying for you' },
+    { key: 'celebrate', emoji: '🎉', label: 'Congrats' },
+  ],
 
   /** OWNER DECISION. Polls may only be about these (never medical). */
   pollTopics: [

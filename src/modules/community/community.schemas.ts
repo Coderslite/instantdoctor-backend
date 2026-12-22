@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  COMMUNITY_EMOJIS,
   COMMUNITY_GROUP_KINDS,
   COMMUNITY_MODERATION_ACTIONS,
   COMMUNITY_REPORT_REASONS,
@@ -46,10 +47,30 @@ export const feedQuery = paginationQuery.extend({
 export const groupFeedQuery = feedQuery.extend({ q: z.string().trim().min(2).max(80).optional() });
 export const repliesQuery = paginationQuery.extend({ limit: z.coerce.number().int().min(1).max(100).default(100) });
 export const muteSchema = z.object({ muted: z.boolean() }).strict();
+/** A photo she uploaded (purpose `community_image`), with its size as the app measured it. */
+const image = z
+  .object({ fileId: id, width: z.number().int().min(1).max(20000).optional(), height: z.number().int().min(1).max(20000).optional() })
+  .strict();
+const P = COMMUNITY_CONFIG.photos;
+export type ImageInput = z.infer<typeof image>;
+/** Text, photos, or both. */
+const textOrPhotos = (max: number) => (v: { body: string; images: unknown[] }) => v.body.length > 0 || (v.images.length > 0 && v.images.length <= max);
+
 /** A member's post has no title; polls, team threads and sessions do. */
-export const postSchema = z.object({ body }).strict();
+export const postSchema = z
+  .object({ body: z.string().trim().max(L.body).default(''), images: z.array(image).max(P.perPost).default([]) })
+  .strict()
+  .refine(textOrPhotos(P.perPost), { message: 'Write something or add a photo', path: ['body'] });
 export const editPostSchema = z.object({ body }).strict();
-export const replySchema = z.object({ body: replyBody, parentId: id.optional() }).strict();
+export const replySchema = z
+  .object({ body: z.string().trim().max(L.reply).default(''), parentId: id.optional(), images: z.array(image).max(P.perReply).default([]) })
+  .strict()
+  .refine(textOrPhotos(P.perReply), { message: 'Write something or add a photo', path: ['body'] });
+/** An emoji key, or null to take hers back. */
+export const reactionSchema = z.object({ emoji: z.enum(COMMUNITY_EMOJIS).nullable() }).strict();
+/** A reshare: the group to share into, and a few words of her own (optional). */
+export const reshareSchema = z.object({ groupId: z.string().min(1).max(36), body: z.string().trim().max(1000).default('') }).strict();
+export const saveSchema = z.object({ saved: z.boolean() }).strict();
 export const editReplySchema = z.object({ body: replyBody }).strict();
 export const pollSchema = z
   .object({
@@ -59,7 +80,14 @@ export const pollSchema = z
   })
   .strict();
 export const pollVoteSchema = z.object({ optionId: id }).strict();
-export const milestoneSchema = z.object({ note: z.string().trim().max(500).default('') }).strict();
+export const milestoneSchema = z
+  .object({
+    note: z.string().trim().max(500).default(''),
+    images: z.array(image).max(P.perPost).default([]),
+    /** Absent or 'week': "I reached week X". Otherwise a key from COMMUNITY_CONFIG.milestoneMoments. */
+    moment: z.string().trim().min(1).max(40).optional(),
+  })
+  .strict();
 export const voteSchema = z.object({ value: z.union([z.literal(1), z.literal(0), z.literal(-1)]) }).strict();
 export const meTooSchema = z.object({ on: z.boolean() }).strict();
 export const reportSchema = z

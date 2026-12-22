@@ -529,6 +529,19 @@ describe('posts, replies and votes', () => {
     expect(made.body.post).toMatchObject({ kind: 'milestone', title: 'I reached week 20', milestoneWeek: 20 });
     await C$(ada.token, 'post', `/groups/${g}/milestones`, {}).expect(409);
   });
+
+  it('other moments need no due date, take their title from the list, once each', async () => {
+    const g = await group();
+    const ada = await member(g);
+    const made = await C$(ada.token, 'post', `/groups/${g}/milestones`, { moment: 'baby_here', note: 'She came early' }).expect(201);
+    expect(made.body.post).toMatchObject({ kind: 'milestone', title: 'Our baby is here!', body: 'She came early', milestoneWeek: null });
+    await C$(ada.token, 'post', `/groups/${g}/milestones`, { moment: 'baby_here' }).expect(409);
+    await C$(ada.token, 'post', `/groups/${g}/milestones`, { moment: 'first_kick' }).expect(201);
+    const bad = await C$(ada.token, 'post', `/groups/${g}/milestones`, { moment: 'I won the lottery' }).expect(422);
+    expect(JSON.stringify(bad.body)).toContain('UNKNOWN_MILESTONE');
+    const config = await C$(ada.token, 'get', '/config').expect(200);
+    expect(config.body.milestoneMoments[0]).toMatchObject({ key: 'first_scan', title: 'I had my first scan' });
+  });
 });
 
 describe('moderation', () => {
