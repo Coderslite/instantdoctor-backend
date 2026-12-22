@@ -21,7 +21,7 @@ import { realtime } from '../../realtime/gateway.js';
 import { assertSlotFree, createAppointment } from '../appointments/appointments.service.js';
 import { attachFile, FILE_REF_PREFIX, resolveFileUrls } from '../files/files.service.js';
 import { createNotification } from '../notifications/notifications.service.js';
-import { callEarning, getPlanSettings, isMember, requireMember, returnCall, serializeSubscription, useCall, activateSubscription, isAfrican } from './maternal.plan.js';
+import { callEarning, getPlanSettings, isMember, requireFeature, requireMember, returnCall, serializeSubscription, useCall, activateSubscription, isAfrican } from './maternal.plan.js';
 import type * as schemas from './maternal.schemas.js';
 
 /**
@@ -179,7 +179,7 @@ export async function listOwnMessages(userId: string, query: z.infer<typeof sche
 }
 
 export async function sendOwnMessage(userId: string, input: z.infer<typeof schemas.messageSchema>) {
-  await requireMember(userId);
+  await requireFeature(userId, 'doctor_chat');
   const p = await pregnancyOf(userId);
   let fileId: string | null = null;
   if (input.fileId) {

@@ -1,10 +1,12 @@
 import { and, eq, gt, sql } from 'drizzle-orm';
+import type { NextFunction, Request, Response } from 'express';
 import { z } from 'zod';
 import { db, type Executor, type Tx } from '../../db/client.js';
 import { appSettings, maternalSubscriptions, users } from '../../db/schema/index.js';
 import { AppError, conflict, notFound } from '../../lib/errors.js';
 import { isDuplicateKeyError } from '../../lib/db-errors.js';
 import { newId } from '../../lib/ids.js';
+import { currentUser } from '../../middleware/authenticate.js';
 import { AFRICAN_COUNTRIES } from '../pricing/pricing.service.js';
 
 /**
@@ -18,6 +20,26 @@ import { AFRICAN_COUNTRIES } from '../pricing/pricing.service.js';
 export const MATERNAL_PLAN_KEY = 'maternal_plan';
 
 const hour = z.number().int().min(0).max(24);
+
+/**
+ * Features the admin can put behind Mama Cares Plus, or leave free (owner,
+ * 2026-12-22). Locking a feature stops new use only: what she already saved
+ * stays hers to read and delete. Safety tools (help now, warning signs,
+ * readings, kicks, contractions) are never on this list and stay free.
+ * Calls with the doctor are always part of Plus: each call uses the plan's
+ * allowance and pays the doctor from it.
+ */
+export const PLAN_FEATURES = {
+  doctor_chat: 'Messaging your doctor',
+  assistant: 'The Mama Cares assistant',
+  memories: 'Adding memories',
+  birth_prep: 'Birth prep',
+  community: 'Posting, replying and reacting in the community',
+} as const;
+export type PlanFeature = keyof typeof PLAN_FEATURES;
+const planFeature = z.enum(Object.keys(PLAN_FEATURES) as [PlanFeature, ...PlanFeature[]]);
+/** Always part of Plus; listed for the app and the admin, never switchable. */
+export const ALWAYS_PAID = ['doctor_calls'] as const;
 
 export const planSettingsSchema = z
   .object({
@@ -55,6 +77,12 @@ export const planSettingsSchema = z
         { message: 'Unknown time zone', path: ['timeZone'] },
       )
       .default({ timeZone: 'Africa/Lagos', days: [1, 2, 3, 4, 5, 6], startHour: 9, endHour: 17, slotMinutes: 30 }),
+    /** Which switchable features need the plan. The default keeps today's rule: only the doctor is paid. */
+    paidFeatures: z
+      .array(planFeature)
+      .max(Object.keys(PLAN_FEATURES).length)
+      .transform((list) => [...new Set(list)])
+      .default(['doctor_chat']),
   })
   .strict();
 export type PlanSettings = z.infer<typeof planSettingsSchema>;
@@ -139,6 +167,8 @@ export function serializeSubscription(row: SubRow | null, plan: PlanSettings, af
       trialDays: plan.trialDays,
       periodDays: plan.periodDays,
       callsPerPeriod: plan.callsPerPeriod,
+      /** What needs the plan right now, calls always included. */
+      paidFeatures: [...ALWAYS_PAID, ...plan.paidFeatures],
       /** One trial per mother, ever. */
       trialAvailable: !row && plan.trialDays > 0,
     },
@@ -240,12 +270,26 @@ export async function subscriptionCheckout(userId: string) {
 
 const membershipRequired = (what: string) => new AppError(403, 'MEMBERSHIP_REQUIRED', `${what} is part of Mama Cares Plus`);
 
-/** Gate for chat and calls: 403 MEMBERSHIP_REQUIRED, so the app shows the plan screen. */
+/** Gate for calls: 403 MEMBERSHIP_REQUIRED, so the app shows the plan screen. */
 export async function requireMember(userId: string, exec: Executor = db) {
   const row = await findSub(userId, exec);
   if (!isMember(row)) throw membershipRequired('Talking to your doctor');
   return row!;
 }
+
+/** Gate for a switchable feature: free unless the admin put it in the plan. */
+export async function requireFeature(userId: string, feature: PlanFeature) {
+  const plan = await getPlanSettings();
+  if (!plan.paidFeatures.includes(feature)) return;
+  const row = await findSub(userId);
+  if (!isMember(row)) throw membershipRequired(PLAN_FEATURES[feature]);
+}
+
+/** The same gate as Express middleware, after `authenticate`. */
+export const planFeatureGate = (feature: PlanFeature) => async (req: Request, _res: Response, next: NextFunction) => {
+  await requireFeature(currentUser(req).userId, feature);
+  next();
+};
 
 /**
  * Uses one included call (inside the booking transaction). Returns the

@@ -168,13 +168,13 @@ const memoryRoutes = [...patient, requireMaternalFlag('memories')];
 maternalRouter.get('/memories', ...memoryRoutes, async (req, res) => {
   res.json(await memories.listMemories(currentUser(req).userId, parse(schemas.memoriesQuery, req.query)));
 });
-maternalRouter.post('/memories', ...memoryRoutes, async (req, res) => {
+maternalRouter.post('/memories', ...memoryRoutes, plan.planFeatureGate('memories'), async (req, res) => {
   res.status(201).json(await memories.createMemory(currentUser(req).userId, parse(schemas.memorySchema, req.body)));
 });
 maternalRouter.get('/memories/:id', ...memoryRoutes, async (req, res) => {
   res.json(await memories.getMemory(currentUser(req).userId, String(req.params.id)));
 });
-maternalRouter.patch('/memories/:id', ...memoryRoutes, async (req, res) => {
+maternalRouter.patch('/memories/:id', ...memoryRoutes, plan.planFeatureGate('memories'), async (req, res) => {
   res.json(await memories.updateMemory(currentUser(req).userId, String(req.params.id), parse(schemas.memoryUpdateSchema, req.body)));
 });
 maternalRouter.delete('/memories/:id', ...memoryRoutes, async (req, res) => {
@@ -184,7 +184,7 @@ maternalRouter.delete('/memories/:id', ...memoryRoutes, async (req, res) => {
 maternalRouter.get('/birth-prep', ...patient, async (req, res) => {
   res.json(await care.getBirthPrep(currentUser(req).userId));
 });
-maternalRouter.put('/birth-prep', ...patient, async (req, res) => {
+maternalRouter.put('/birth-prep', ...patient, plan.planFeatureGate('birth_prep'), async (req, res) => {
   res.json(await care.updateBirthPrep(currentUser(req).userId, parse(schemas.birthPrepSchema, req.body)));
 });
 

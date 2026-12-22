@@ -29,6 +29,7 @@ import { inAppGreeting, mamaCaresCheckIn, outreachState, rememberTimeZone } from
 import { currentOffer, respondToOffer } from './assistant.sales.js';
 import * as service from './assistant.service.js';
 import { HANDOFF_TEXT } from './assistant.texts.js';
+import { requireFeature } from '../maternal/maternal.plan.js';
 import { getMyAccountStatus } from './assistant.tools.js';
 
 /**
@@ -129,6 +130,8 @@ const sendSchema = z
 assistantRouter.post('/messages', ...user, perUser(20), requireApp, async (req, res) => {
   const input = parse(sendSchema, req.body);
   const { userId } = currentUser(req);
+  // Mama Cares only: the admin may put the assistant in Mama Cares Plus.
+  if (input.app === 'mama_cares') await requireFeature(userId, 'assistant');
   if (input.conversationId) typing.userSent(input.conversationId);
   const result = await respond(userId, input.app, input.text, input.conversationId, zoneOf(res));
   // A conversation started by this message gets the zone too.

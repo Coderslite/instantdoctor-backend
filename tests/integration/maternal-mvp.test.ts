@@ -150,6 +150,35 @@ describe('Mama Cares MVP', () => {
     expect((await as(m.token).post('/maternal/messages', { body: 'Hello?' })).status).toBe(403);
   });
 
+  it('the admin chooses which features need the plan; safety never does, and saved things stay hers', async () => {
+    await createDoctor();
+    const m = await mother();
+    const admin = await adminToken();
+    // Today's rule by default: only the doctor is paid.
+    expect((await as(m.token).get('/maternal/subscription')).body.plan.paidFeatures).toEqual(['doctor_calls', 'doctor_chat']);
+    expect((await as(m.token).put('/maternal/birth-prep', { done: { 'bag/charger': true } })).status).toBe(200);
+
+    // Birth prep in the plan, doctor messages free.
+    const saved = await as(admin).put('/admin/maternal/plan', { paidFeatures: ['birth_prep'] });
+    expect(saved.body.paidFeatures).toEqual(['birth_prep']);
+    expect((await as(admin).put('/admin/maternal/plan', { paidFeatures: ['help_now'] })).status).toBe(400);
+    expect((await as(admin).put('/admin/maternal/plan', { paidFeatures: ['doctor_calls'] })).status).toBe(400);
+    expect((await as(m.token).get('/maternal/subscription')).body.plan.paidFeatures).toEqual(['doctor_calls', 'birth_prep']);
+
+    const locked = await as(m.token).put('/maternal/birth-prep', { done: { 'bag/wrapper': true } });
+    expect(locked.status).toBe(403);
+    expect(locked.body.error.code).toBe('MEMBERSHIP_REQUIRED');
+    // What she ticked before is still there to read.
+    expect((await as(m.token).get('/maternal/birth-prep')).body).toEqual({ done: { 'bag/charger': true } });
+    expect((await as(m.token).post('/maternal/messages', { body: 'Hello doctor' })).status).toBe(201);
+    // Safety stays free whatever the admin chooses.
+    expect((await as(m.token).post('/maternal/symptoms', { mood: 'okay', severity: 'mild', symptoms: ['Headache'] })).status).toBe(201);
+
+    // With the plan, it opens again.
+    await as(m.token).post('/maternal/subscription/trial');
+    expect((await as(m.token).put('/maternal/birth-prep', { done: { 'bag/wrapper': true } })).status).toBe(200);
+  });
+
   it('takes payment for the plan through the payments API, at the admin price', async () => {
     const provider = new FakePaystack();
     registerPaymentProvider(provider);
