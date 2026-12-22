@@ -337,6 +337,20 @@
       "when": 1792250000000,
       "tag": "0047_community",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "5",
+      "when": 1792350000000,
+      "tag": "0048_community_photos_reactions_memories",
+      "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "5",
+      "when": 1792351000000,
+      "tag": "0049_community_share_save",
+      "breakpoints": true
     }
   ]
 }

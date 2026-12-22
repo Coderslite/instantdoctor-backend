@@ -1,4 +1,4 @@
-import { boolean, index, int, json, mysqlEnum, mysqlTable, text, uniqueIndex, varchar } from 'drizzle-orm/mysql-core';
+import { boolean, index, int, json, mysqlEnum, mysqlTable, primaryKey, text, uniqueIndex, varchar } from 'drizzle-orm/mysql-core';
 import { createdAt, id, timestamp, updatedAt } from '../columns.js';
 import { admins, users } from './users.js';
 
@@ -190,6 +190,12 @@ export const communityPosts = mysqlTable(
     /** Weekly staff thread: posting a new one unpins the last. */
     isWeekly: boolean('is_weekly').notNull().default(false),
     milestoneWeek: int('milestone_week'),
+    /**
+     * A reshare: the post it shares. Always an original, never another
+     * reshare. No foreign key, so a removed original still reads as
+     * "no longer available" rather than vanishing.
+     */
+    sharedPostId: id('shared_post_id'),
     sessionId: id('session_id').references(() => communityDoctorSessions.id, { onDelete: 'cascade' }),
     pinnedAt: timestamp('pinned_at'),
     score: int('score').notNull().default(0),
@@ -206,6 +212,7 @@ export const communityPosts = mysqlTable(
     index('community_posts_new_idx').on(t.groupId, t.status, t.createdAt),
     index('community_posts_top_idx').on(t.groupId, t.status, t.score),
     index('community_posts_author_idx').on(t.authorUserId, t.createdAt),
+    index('community_posts_shared_idx').on(t.sharedPostId),
   ],
 );
 
@@ -513,4 +520,69 @@ export const communityAuditLog = mysqlTable(
     createdAt: createdAt(),
   },
   (t) => [index('community_audit_time_idx').on(t.createdAt), index('community_audit_admin_idx').on(t.adminId, t.createdAt), index('community_audit_action_idx').on(t.action, t.createdAt)],
+);
+
+// ─── Photos and emoji reactions (added later; new tables only) ─────────────
+
+export const COMMUNITY_MEDIA_TARGETS = ['post', 'reply'] as const;
+export type CommunityMediaTarget = (typeof COMMUNITY_MEDIA_TARGETS)[number];
+
+/**
+ * Photos on a post or reply. The picture itself is a private `files` row
+ * (purpose `community_image`) uploaded by the author; each file is used once.
+ */
+export const communityMedia = mysqlTable(
+  'community_media',
+  {
+    id: id('id').primaryKey(),
+    targetType: mysqlEnum('target_type', COMMUNITY_MEDIA_TARGETS).notNull(),
+    targetId: id('target_id').notNull(),
+    fileId: id('file_id').notNull(),
+    uploaderUserId: id('uploader_user_id').references(() => users.id, { onDelete: 'set null' }),
+    sortOrder: int('sort_order').notNull().default(0),
+    /** As the app measured it, so the feed can keep the space before it loads. */
+    width: int('width'),
+    height: int('height'),
+    createdAt: createdAt(),
+  },
+  (t) => [index('community_media_target_idx').on(t.targetType, t.targetId, t.sortOrder), uniqueIndex('community_media_file_uq').on(t.fileId)],
+);
+
+/** Keys, not emoji characters, so the database never has to store them. The app draws them. */
+export const COMMUNITY_EMOJIS = ['heart', 'laugh', 'hug', 'pray', 'celebrate', 'wow'] as const;
+export type CommunityEmoji = (typeof COMMUNITY_EMOJIS)[number];
+
+/** One emoji per person per post or reply; choosing another replaces it. */
+export const communityEmojiReactions = mysqlTable(
+  'community_emoji_reactions',
+  {
+    id: id('id').primaryKey(),
+    targetType: mysqlEnum('target_type', COMMUNITY_MEDIA_TARGETS).notNull(),
+    targetId: id('target_id').notNull(),
+    userId: id('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    emoji: mysqlEnum('emoji', COMMUNITY_EMOJIS).notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex('community_emoji_reactions_uq').on(t.userId, t.targetType, t.targetId),
+    index('community_emoji_reactions_target_idx').on(t.targetType, t.targetId),
+  ],
+);
+
+/** Posts she bookmarked. Only she sees them, and nobody is told. */
+export const communitySavedPosts = mysqlTable(
+  'community_saved_posts',
+  {
+    userId: id('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    postId: id('post_id')
+      .notNull()
+      .references(() => communityPosts.id, { onDelete: 'cascade' }),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.postId], name: 'community_saved_posts_pk' }), index('community_saved_posts_user_idx').on(t.userId, t.createdAt)],
 );

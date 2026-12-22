@@ -292,3 +292,33 @@ export const maternalSubscriptions = mysqlTable(
   },
   (t) => [uniqueIndex('maternal_subscriptions_user_uq').on(t.userId), index('maternal_subscriptions_status_idx').on(t.status, t.currentPeriodEnd)],
 );
+
+export const MATERNAL_MEMORY_ABOUT = ['me', 'baby', 'us'] as const;
+export type MaternalMemoryAbout = (typeof MATERNAL_MEMORY_ABOUT)[number];
+
+/**
+ * Her private memory book: moments from her pregnancy and her baby's first
+ * days, with photos. Only she can see them (not her doctor). Photos are
+ * private `files` rows with purpose `memory_photo`.
+ */
+export const maternalMemories = mysqlTable(
+  'maternal_memories',
+  {
+    id: id('id').primaryKey(),
+    userId: id('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    pregnancyId: id('pregnancy_id').references(() => maternalPregnancies.id, { onDelete: 'set null' }),
+    about: mysqlEnum('about', MATERNAL_MEMORY_ABOUT).notNull().default('me'),
+    title: varchar('title', { length: 120 }).notNull(),
+    note: text('note'),
+    /** Her pregnancy week on that day, worked out by the server. Null after the birth or without a due date. */
+    week: int('week'),
+    happenedOn: date('happened_on', { mode: 'string' }).notNull(),
+    photoFileIds: json('photo_file_ids').$type<string[]>().notNull(),
+    isFavourite: boolean('is_favourite').notNull().default(false),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index('maternal_memories_user_idx').on(t.userId, t.happenedOn)],
+);
