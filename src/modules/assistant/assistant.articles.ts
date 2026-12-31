@@ -41,7 +41,7 @@ const MAMA_CARES: ProductArticle[] = [
 • Pregnancy: your checkups and to-dos week by week, birth preparation and the After birth section.
 • Doctor: message your own obstetrician and book video or voice calls.
 • Health: your readings, symptoms, medicines, documents, the baby kick counter and the contraction timer.
-The red Help button at the top of every tab is for urgent help. The App help button next to it opens this chat. Your profile and settings open from your photo on the Today tab.`,
+The red Help button at the top of every tab is for urgent help. The question-mark button next to it opens Ask BumpCare, this chat. Your profile and settings open from your photo on the Today tab.`,
     ['features', 'what can the app do', 'what does the app have', 'what is in the app', 'tabs', 'overview', 'everything', 'menu', 'sections', 'services', 'offer', 'bumpcare', 'bump care'],
   ),
   mama(
@@ -154,7 +154,7 @@ A call that starts within the hour can no longer be moved. If something has chan
     'Joining a video or voice call',
     `When it is time, your doctor calls you in the app. You will see "Video call from your doctor" or "Voice call from your doctor"; tap to answer.
 During the call you can turn the camera on or off, switch camera, mute, and switch to the earpiece.
-If the call will not connect or your camera or microphone do not start, allow BumpCare to use the camera and microphone in your phone settings, check your internet connection, and try again. If it still fails, message your doctor or ask App help to reach a person.`,
+If the call will not connect or your camera or microphone do not start, allow BumpCare to use the camera and microphone in your phone settings, check your internet connection, and try again. If it still fails, message your doctor or ask Ask BumpCare to reach a person.`,
     ['join call', 'answer call', 'video', 'camera', 'microphone', 'mic', 'sound', 'cannot hear', 'call not connecting', 'connection lost', 'earpiece', 'permissions', 'call failed'],
   ),
   mama(
@@ -295,7 +295,7 @@ The app is in English for now. To turn notifications off or on, use your phone's
 • Share your care summary.
 • Read the privacy policy and the terms and conditions.
 • "Delete my account": this sends an email asking us to delete your account. Your BumpCare account is also your Instant Doctor account, so both are deleted.
-To remove only your App help chats, open App help and choose "Delete my help chats".`,
+To remove only your Ask BumpCare chats, open Ask BumpCare and choose "Delete my help chats".`,
     ['privacy', 'data', 'delete account', 'delete my account', 'my data', 'privacy policy', 'terms', 'terms and conditions', 'close account'],
   ),
   mama(
@@ -326,11 +326,11 @@ BumpCare is for patients: doctor and staff accounts cannot sign in here.`,
   ),
   mama(
     'app-help',
-    'App help (this assistant) and reaching a person',
-    `App help is an automated assistant for questions about using BumpCare. Tap the App help button at the top of any tab, or open your profile, then "App help".
+    'Ask BumpCare (this assistant) and reaching a person',
+    `Ask BumpCare is an automated assistant for questions about using the app. Tap "Ask BumpCare" at the top of "What would you like to do?" on Today, the question-mark button at the top of any tab, or open your profile, then "Ask BumpCare".
 It cannot answer health questions; for those, message your doctor or tap the red Help button.
-Want a person from the BumpCare team? Ask App help to "talk to a person" and a team member joins the chat. Something hard to use? Choose "Tell us what's hard" to send feedback.`,
-    ['app help', 'assistant', 'chatbot', 'bot', 'support', 'contact support', 'human', 'person', 'customer care', 'feedback', 'report a problem', 'complaint', 'team'],
+Want a person from the BumpCare team? Ask it to "talk to a person" and a team member joins the chat. Something hard to use? Choose "Tell us what's hard" to send feedback.`,
+    ['ask bumpcare', 'app help', 'assistant', 'ai', 'chatbot', 'bot', 'support', 'contact support', 'human', 'person', 'customer care', 'feedback', 'report a problem', 'complaint', 'team'],
   ),
   mama(
     'news-offers',
