@@ -25,8 +25,8 @@ import { callEarning, getPlanSettings, isMember, requireFeature, requireMember, 
 import type * as schemas from './maternal.schemas.js';
 
 /**
- * Mama Cares MVP features added in 0043: symptom diary, birth-prep ticks, her
- * standing chat with her doctor, and the calls included in Mama Cares Plus.
+ * BumpCare MVP features added in 0043: symptom diary, birth-prep ticks, her
+ * standing chat with her doctor, and the calls included in BumpCare Plus.
  * Everything reads and writes maternal_* tables; calls reuse the Instant
  * Doctor appointment flow through createAppointment's member option.
  */
@@ -138,7 +138,7 @@ async function serializeMessages(rows: MessageRow[]) {
     const u = m.senderUserId ? person.get(m.senderUserId) : undefined;
     const name =
       m.senderKind === 'staff'
-        ? `${admin.get(m.senderAdminId ?? '')?.name ?? 'Mama Cares'} · Care team`
+        ? `${admin.get(m.senderAdminId ?? '')?.name ?? 'BumpCare'} · Care team`
         : m.senderKind === 'doctor'
           ? `Dr ${[u?.firstName, u?.lastName].filter(Boolean).join(' ')}`.trim()
           : [u?.firstName, u?.lastName].filter(Boolean).join(' ');
@@ -167,7 +167,7 @@ async function threadMessages(pregnancyId: string, query: z.infer<typeof schemas
   return { items: await serializeMessages(rows.reverse()) };
 }
 
-/** Her thread. Reading it is free (she keeps her history); sending needs Mama Cares Plus. */
+/** Her thread. Reading it is free (she keeps her history); sending needs BumpCare Plus. */
 export async function listOwnMessages(userId: string, query: z.infer<typeof schemas.messagesQuery>) {
   const p = await pregnancyOf(userId);
   const result = await threadMessages(p.id, query);
@@ -327,7 +327,7 @@ export async function adminReply(adminId: string, pregnancyId: string, input: z.
   return reply(pregnancyId, { kind: 'staff', adminId }, input.body);
 }
 
-// ─── Admin: Mama Cares Plus members ──────────────────────────────────────────
+// ─── Admin: BumpCare Plus members ──────────────────────────────────────────
 
 export async function adminListSubscriptions(query: z.infer<typeof schemas.adminSubscriptionsQuery>) {
   const now = new Date();
@@ -361,7 +361,7 @@ export async function adminListSubscriptions(query: z.infer<typeof schemas.admin
   };
 }
 
-/** Gives a mother one period of Mama Cares Plus without payment (e.g. a partner programme). */
+/** Gives a mother one period of BumpCare Plus without payment (e.g. a partner programme). */
 export async function adminGrantSubscription(adminId: string, userId: string) {
   const [u] = await db.select({ id: users.id, role: users.role }).from(users).where(eq(users.id, userId)).limit(1);
   if (!u || u.role !== 'user') throw notFound('Patient');
@@ -371,13 +371,13 @@ export async function adminGrantSubscription(adminId: string, userId: string) {
     isAfrican(userId),
     db.select().from(maternalSubscriptions).where(eq(maternalSubscriptions.userId, userId)).then((r) => r[0] ?? null),
   ]);
-  logger.info({ adminId, userId }, 'Mama Cares Plus granted by admin');
+  logger.info({ adminId, userId }, 'BumpCare Plus granted by admin');
   return serializeSubscription(row, plan, african);
 }
 
-// ─── Calls included in Mama Cares Plus ───────────────────────────────────────
+// ─── Calls included in BumpCare Plus ───────────────────────────────────────
 
-/** The call type members book: the first active Mama Cares package (admin-managed). */
+/** The call type members book: the first active BumpCare package (admin-managed). */
 async function callPackage() {
   const [pkg] = await db
     .select()
@@ -477,7 +477,7 @@ async function serializeCalls(rows: (typeof appointments.$inferSelect)[]) {
   });
 }
 
-/** Her Mama Cares calls with one doctor, newest first, for that doctor's view. */
+/** Her BumpCare calls with one doctor, newest first, for that doctor's view. */
 export async function callsWithDoctor(userId: string, doctorId: string) {
   const rows = await db
     .select()

@@ -8,14 +8,14 @@ import type { AssistantAction, AssistantApp } from '../../db/schema/index.js';
 
 export const APP_NAMES: Record<AssistantApp, string> = {
   instant_doctor: 'Instant Doctor',
-  mama_cares: 'Mama Cares',
+  mama_cares: 'BumpCare',
   web: 'Instant Doctor',
 };
 
 /** Nigeria's emergency number. */
 export const EMERGENCY_NUMBER = '112';
 
-/** The health refusal, word for word as the brief gives it (only the app name changes in Mama Cares). */
+/** The health refusal, word for word as the brief gives it (only the app name changes in BumpCare). */
 export const healthRefusal = (app: AssistantApp) =>
   `I can only help with the ${APP_NAMES[app]} app. For questions about your health, you can book a consultation with a doctor, and I can show you how.`;
 
@@ -52,16 +52,16 @@ export const GREETING_TEXT: Record<AssistantApp, string> = {
   instant_doctor:
     "Hi, I'm the Instant Doctor assistant, an automated helper. I can show you how the app works: booking a doctor, payments, your results and prescriptions. What would you like to do?",
   mama_cares:
-    "Hi, I'm the Mama Cares assistant, an automated helper. I can show you around the app: your profile, appointments, records, tools, your care team and where emergency help is. What would you like to find?",
+    "Hi, I'm the BumpCare assistant, an automated helper. I can show you around the app: your profile, appointments, records, tools, your care team and where emergency help is. What would you like to find?",
   web: "Hi, I'm the Instant Doctor assistant, an automated helper. Ask me how Instant Doctor works.",
 };
 
 /** Proactive messages carry this label so nobody mistakes them for a person. */
 export const AUTOMATED_LABEL = 'Automated assistant';
 
-/** Mama Cares: the one proactive message, a check-in a day or more after joining. */
+/** BumpCare: the one proactive message, a check-in a day or more after joining. */
 export const MAMA_CARES_CHECK_IN =
-  "Hi, I'm the Mama Cares assistant, an automated helper. Quick check: is anything in the app hard to find or hard to use? Tell us, and the team will look at it. If you'd rather talk to a person, they can join this chat.";
+  "Hi, I'm the BumpCare assistant, an automated helper. Quick check: is anything in the app hard to find or hard to use? Tell us, and the team will look at it. If you'd rather talk to a person, they can join this chat.";
 export const checkInActions = (): AssistantAction[] => [
   { type: 'feedback', label: "Tell us what's hard" },
   { type: 'handoff', label: 'Talk to a person' },

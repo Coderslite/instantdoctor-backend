@@ -440,7 +440,7 @@ describe('posts, replies and votes', () => {
     const first = await A$(mod.token, 'post', `/groups/${g}/threads`, { title: 'Week 1 chat', body: 'How are you?', isWeekly: true }).expect(201);
     await A$(mod.token, 'post', `/groups/${g}/threads`, { title: 'Week 2 chat', body: 'How are you?', isWeekly: true }).expect(201);
     const feed = (await C$(bola.token, 'get', `/groups/${g}/posts?sort=top&limit=2`)).body;
-    expect(feed.items[0]).toMatchObject({ title: 'Week 2 chat', isPinned: true, author: { kind: 'staff', displayName: 'Mama Cares team' } });
+    expect(feed.items[0]).toMatchObject({ title: 'Week 2 chat', isPinned: true, author: { kind: 'staff', displayName: 'BumpCare team' } });
     expect(feed.nextOffset).toBe(2);
     expect((await C$(bola.token, 'get', `/posts/${first.body.id}`)).body.isPinned).toBe(false);
   });

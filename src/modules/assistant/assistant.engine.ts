@@ -97,7 +97,7 @@ export function systemPrompt(app: AssistantApp) {
   const name = APP_NAMES[app];
   const scope =
     app === 'mama_cares'
-      ? 'finding your way around the Mama Cares app: profile, appointments and calls, records, tools, the care team, plans and where emergency help is'
+      ? 'finding your way around the BumpCare app: profile, appointments and calls, records, tools, the care team, plans and where emergency help is'
       : 'using the Instant Doctor app: booking, payments, refunds, account and sign-in, finding results and prescriptions, pharmacy orders, and chat or video problems';
   return [
     `You are the ${name} app assistant, an automated helper (not a person and not a doctor).`,

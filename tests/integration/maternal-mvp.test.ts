@@ -52,7 +52,7 @@ function nextWeekday(iso: number) {
   return d.toISOString().slice(0, 10);
 }
 
-describe('Mama Cares MVP', () => {
+describe('BumpCare MVP', () => {
   beforeEach(async () => {
     await resetDatabase();
     await setMaternalFlags({ app: true, admin: true });
@@ -98,7 +98,7 @@ describe('Mama Cares MVP', () => {
     const doctor = await createDoctor({ firstName: 'Ada', lastName: 'Okafor' });
     const m = await mother();
 
-    // Reading is free; writing is part of Mama Cares Plus.
+    // Reading is free; writing is part of BumpCare Plus.
     expect((await as(m.token).get('/maternal/messages')).body).toEqual({ items: [], unread: 0 });
     const locked = await as(m.token).post('/maternal/messages', { body: 'Hello doctor' });
     expect(locked.status).toBe(403);

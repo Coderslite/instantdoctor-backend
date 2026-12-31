@@ -5,7 +5,7 @@ import { appSettings, doctorProfiles, maternalPregnancies, users } from '../../d
 import { logger } from '../../lib/logger.js';
 
 /**
- * Who a new Mama Cares mother is assigned to. Stored in the existing
+ * Who a new BumpCare mother is assigned to. Stored in the existing
  * `app_settings` table under its own key (no migration); admins change it
  * without a deploy.
  *

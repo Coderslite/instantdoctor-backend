@@ -76,7 +76,7 @@ export const initializePaymentSchema = z.discriminatedUnion('purpose', [
     provider: z.enum(PAYMENT_PROVIDERS),
     method: z.enum(PAYMENT_METHODS).default('card'),
   }),
-  // Mama Cares Plus (added for Mama Cares; the plan is per mother, so no referenceId).
+  // BumpCare Plus (added for BumpCare; the plan is per mother, so no referenceId).
   z.object({
     purpose: z.literal('maternal_subscription'),
     provider: z.enum(PAYMENT_PROVIDERS),
@@ -234,7 +234,7 @@ async function resolvePayable(
         baseAmount: checkout.amount,
         surcharge: 0,
         currency: checkout.currency,
-        description: 'Mama Cares Plus monthly plan',
+        description: 'BumpCare Plus monthly plan',
       };
     }
   }
@@ -369,7 +369,7 @@ export async function initializePayment(userId: string, input: InitializePayment
 
 /** A still-open bank transfer for the same purchase (not for wallet top-ups, whose amount varies). */
 async function findLiveBankTransfer(userId: string, input: InitializePaymentInput) {
-  // Mama Cares Plus has no per-purchase reference; paying twice only adds a period.
+  // BumpCare Plus has no per-purchase reference; paying twice only adds a period.
   if (input.purpose === 'wallet_topup' || input.purpose === 'maternal_subscription') return null;
   const [row] = await db
     .select()

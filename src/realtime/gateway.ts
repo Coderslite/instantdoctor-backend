@@ -29,7 +29,7 @@ export interface RealtimeEvents {
   'call:ice-candidate': Record<string, unknown>;
   'call:end': Record<string, unknown>;
   'call:decline': Record<string, unknown>;
-  /** Mama Cares: a new message in a mother's standing chat with her doctor. */
+  /** BumpCare: a new message in a mother's standing chat with her doctor. */
   'maternal:message': Record<string, unknown>;
   /** In-app assistant: a new assistant or staff message in the user's assistant chat. */
   'assistant:message': Record<string, unknown>;

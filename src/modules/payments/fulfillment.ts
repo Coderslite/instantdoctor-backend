@@ -66,15 +66,15 @@ export async function confirmFamilySubscription(
   };
 }
 
-/** Mama Cares Plus paid: start or extend her plan. Modeled on confirmFamilySubscription. */
+/** BumpCare Plus paid: start or extend her plan. Modeled on confirmFamilySubscription. */
 export async function confirmMaternalSubscription(tx: Tx, userId: string): Promise<FulfillmentResult> {
   await activateMaternalSubscription(tx, userId);
   return {
     effects: [
-      await createNotification({ userId, type: 'transaction', title: 'Your Mama Cares Plus plan is active' }, tx),
+      await createNotification({ userId, type: 'transaction', title: 'Your BumpCare Plus plan is active' }, tx),
       await payerPush(tx, userId, {
         title: 'Payment confirmed',
-        body: 'Your Mama Cares Plus plan is active.',
+        body: 'Your BumpCare Plus plan is active.',
         data: { type: 'transaction' },
       }),
     ],
@@ -139,7 +139,7 @@ export async function confirmAppointment(
     ? 0
     : appointment.isSubscriptionCredit || appointment.hmoClaimId || appointment.maternalSubscriptionId
       ? // Fixed when booked: Family Care's GP rate, the HMO agreement's doctor pay,
-        // or the Mama Cares Plus per-call rate (maternal_plan settings).
+        // or the BumpCare Plus per-call rate (maternal_plan settings).
         appointment.doctorEarning
       : doctorEarning(appointment.price, opts.feePolicy);
   let earningFx = opts.doctorEarningFx ?? null;

@@ -82,7 +82,7 @@ type HmoListing =
 /**
  * Active packages priced for the caller's region (or their HMO agreement).
  * `programme` null (the default, used by GET /appointments/packages) lists only
- * Instant Doctor packages, exactly as before Mama Cares; 'maternal' lists Mama Cares ones.
+ * Instant Doctor packages, exactly as before BumpCare; 'maternal' lists BumpCare ones.
  */
 export async function listPackagesForUser(userId: string, programme: string | null = null) {
   const [user] = await db
@@ -179,7 +179,7 @@ interface BookingPlan {
 }
 
 /**
- * Mama Cares Plus call (added for Mama Cares). Only maternal.service passes it;
+ * BumpCare Plus call (added for BumpCare). Only maternal.service passes it;
  * every Instant Doctor booking leaves it undefined and is planned exactly as before.
  */
 export interface MaternalMemberBooking {
@@ -327,7 +327,7 @@ export async function createAppointment(
   input: CreateAppointmentInput,
   idempotencyKey?: string,
   timeZone?: string | null,
-  /** Mama Cares Plus only; undefined for every Instant Doctor booking. */
+  /** BumpCare Plus only; undefined for every Instant Doctor booking. */
   member?: MaternalMemberBooking,
 ) {
   if (idempotencyKey) {

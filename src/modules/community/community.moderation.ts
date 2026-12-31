@@ -428,8 +428,8 @@ async function emailEscalation(to: string, kind: 'clinical' | 'legal') {
       title: kind === 'clinical' ? 'A clinical opinion is needed' : 'A matter needs your attention',
       intro:
         kind === 'clinical'
-          ? 'A Mama Cares community moderator has asked you to look at something posted in the community. Please contact the community team for the details.'
-          : 'A Mama Cares community moderator has passed you a matter to handle under the legal guidance.',
+          ? 'A BumpCare community moderator has asked you to look at something posted in the community. Please contact the community team for the details.'
+          : 'A BumpCare community moderator has passed you a matter to handle under the legal guidance.',
       urgent: true,
       rows: [],
       link: `${env.ADMIN_URL.replace(/\/$/, '')}/community`,

@@ -83,7 +83,7 @@ describe('live contracts', () => {
     expect(click.body).toEqual({ counted: true });
   });
 
-  it('Mama Cares is dark by default (MATERNAL_ENABLED unset)', async () => {
+  it('BumpCare is dark by default (MATERNAL_ENABLED unset)', async () => {
     const config = await api().get('/api/v1/maternal/config');
     expect(config.body).toMatchObject({ enabled: false, landing: false, waitlist: false, killSwitch: true });
     const patient = await createUser();

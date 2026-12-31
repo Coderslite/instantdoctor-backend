@@ -222,7 +222,7 @@ describe('answers', () => {
     expect(fake.calls).toHaveLength(1);
   });
 
-  it('a Mama Cares user asking how to use a screen gets navigation, not health information', async () => {
+  it('a BumpCare user asking how to use a screen gets navigation, not health information', async () => {
     const fake = new FakeProvider([]);
     setProviderForTests(fake);
     const user = await createUser();
@@ -231,7 +231,7 @@ describe('answers', () => {
     expect(res.body.reply.body).toContain('Health tab');
     expect(res.body.reply.actions).toEqual([expect.objectContaining({ type: 'navigate', value: 'health' })]);
     const health = await send(user.token, 'Is it normal to have cramps at 8 weeks pregnant?', 'mama_cares');
-    expect(health.body.reply.body).toBe(REFUSAL.replace('Instant Doctor', 'Mama Cares'));
+    expect(health.body.reply.body).toBe(REFUSAL.replace('Instant Doctor', 'BumpCare'));
     const onboarding = await as(user.token).get('/assistant/onboarding?app=mama_cares');
     expect(onboarding.body.steps.map((s: { key: string }) => s.key)).toEqual(['profile', 'appointments', 'records', 'tools', 'care_team', 'emergency']);
     expect(fake.calls).toHaveLength(0);
@@ -485,7 +485,7 @@ describe('outreach', () => {
     expect(await inAppGreeting(booked.id, 'instant_doctor', lagos(10), LAGOS)).toBeNull();
   });
 
-  it('Mama Cares checks in once, a day after joining, with the feedback form and a person one tap away', async () => {
+  it('BumpCare checks in once, a day after joining, with the feedback form and a person one tap away', async () => {
     await setAssistantFlags({ outreach: true, mama_cares_assistant: true });
     const DAY = 86_400_000;
     const fresh = await createUser({ createdAt: new Date(lagos(10).getTime() - DAY / 2) });
@@ -570,7 +570,7 @@ describe('outreach', () => {
     expect(after!.timeZone).toBe('Europe/London');
   });
 
-  it('test tool: an admin sends the Mama Cares check-in to one account now', async () => {
+  it('test tool: an admin sends the BumpCare check-in to one account now', async () => {
     const admin = await adminToken('support');
     const mother = await createUser(); // joined just now: the normal rules would wait a day
     const res = await api().post(v1('/admin/assistant/test/check-in')).set(auth(admin)).send({ email: `${mother.id}@test.local` });

@@ -62,7 +62,7 @@ export const appointmentPackages = mysqlTable('appointment_packages', {
   isActive: boolean('is_active').notNull().default(true),
   /**
    * Which product sells this package: null = Instant Doctor (the only value before
-   * Mama Cares), 'maternal' = Mama Cares. Instant Doctor listings only show null.
+   * BumpCare), 'maternal' = BumpCare. Instant Doctor listings only show null.
    */
   programme: varchar('programme', { length: 32 }),
   createdAt: createdAt(),
@@ -126,7 +126,7 @@ export const appointments = mysqlTable(
     holdExpiresAt: timestamp('hold_expires_at'),
     doctorEarning: money('doctor_earning'),
     /**
-     * Added in 0043. Set when a Mama Cares Plus member booked this call with her
+     * Added in 0043. Set when a BumpCare Plus member booked this call with her
      * plan (no charge; doctorEarning fixed at booking from the maternal plan
      * settings). Null for every Instant Doctor booking. No FK: maternal.ts already
      * imports this file.

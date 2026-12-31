@@ -283,7 +283,7 @@ export async function pinPost(actor: Actor, postId: string, pinned: boolean) {
   return { isPinned: pinned };
 }
 
-/** A reply from the team on any thread; shown as "Mama Cares team". */
+/** A reply from the team on any thread; shown as "BumpCare team". */
 export async function staffReply(actor: Actor, postId: string, body: string) {
   const { id, post } = await db.transaction(async (tx) => {
     await assertKillSwitchOff(tx);
@@ -352,7 +352,7 @@ export async function thread(postId: string) {
     status: p.status,
     isPinned: Boolean(p.pinnedAt),
     authorUserId: p.authorUserId,
-    authorName: p.authorUserId ? (row.authorName ?? 'Member') : 'Mama Cares team',
+    authorName: p.authorUserId ? (row.authorName ?? 'Member') : 'BumpCare team',
     createdAt: p.createdAt,
     replies: replies.map(({ reply: r, authorName }) => ({
       id: r.id,
@@ -362,7 +362,7 @@ export async function thread(postId: string) {
       images: replyMedia.get(r.id) ?? [],
       status: r.status,
       authorUserId: r.authorKind === 'member' ? r.authorUserId : null,
-      authorName: r.authorKind === 'member' ? (authorName ?? 'Member') : r.authorKind === 'doctor' || r.onBehalfOfDoctorId ? 'Doctor' : 'Mama Cares team',
+      authorName: r.authorKind === 'member' ? (authorName ?? 'Member') : r.authorKind === 'doctor' || r.onBehalfOfDoctorId ? 'Doctor' : 'BumpCare team',
       isPinned: Boolean(r.pinnedAt),
       createdAt: r.createdAt,
     })),

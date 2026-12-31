@@ -160,7 +160,7 @@ const MAMA_CARES: NavigationTopic[] = [
   },
   {
     key: 'subscription',
-    title: 'Mama Cares Plus',
+    title: 'BumpCare Plus',
     steps: 'Tap the Doctor tab. If messaging and calls are locked, it shows the plan and the free trial.',
     route: 'doctor',
     keywords: ['plus', 'plan', 'subscription', 'trial', 'price', 'pay'],
@@ -173,7 +173,7 @@ export const NAVIGATION: Record<AssistantApp, NavigationTopic[]> = {
   web: INSTANT_DOCTOR,
 };
 
-/** The onboarding walk-through for Mama Cares, in order. */
+/** The onboarding walk-through for BumpCare, in order. */
 export const MAMA_CARES_ONBOARDING = ['profile', 'appointments', 'records', 'tools', 'care_team', 'emergency'].map(
   (key) => MAMA_CARES.find((t) => t.key === key)!,
 );

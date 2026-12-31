@@ -16,7 +16,7 @@ import { appointments } from './appointments.js';
 import { admins, users } from './users.js';
 
 /**
- * Mama Cares (maternal care). Every table here is new and owned by
+ * BumpCare (maternal care). Every table here is new and owned by
  * src/modules/maternal; no Instant Doctor table or column is changed.
  * Clinical care is delivered by doctors only: every clinician id here is a
  * `users` row with role = 'doctor'.
@@ -196,7 +196,7 @@ export const maternalContent = mysqlTable(
   (t) => [index('maternal_content_kind_idx').on(t.kind, t.status, t.week)],
 );
 
-/** Public "tell me when Mama Cares launches" list. Separate from the pharmacy-delivery `waitlist_entries`. */
+/** Public "tell me when BumpCare launches" list. Separate from the pharmacy-delivery `waitlist_entries`. */
 export const maternalWaitlist = mysqlTable(
   'maternal_waitlist',
   {
@@ -211,7 +211,7 @@ export const maternalWaitlist = mysqlTable(
   (t) => [uniqueIndex('maternal_waitlist_email_uq').on(t.email)],
 );
 
-// ─── Added in 0043: symptom diary, doctor chat, Mama Cares Plus ─────────────
+// ─── Added in 0043: symptom diary, doctor chat, BumpCare Plus ─────────────
 
 export const MATERNAL_MOODS = ['great', 'good', 'okay', 'low', 'anxious'] as const;
 export const MATERNAL_SYMPTOM_SEVERITIES = ['none', 'mild', 'moderate', 'severe'] as const;
@@ -267,7 +267,7 @@ export const maternalMessages = mysqlTable(
 export const MATERNAL_SUBSCRIPTION_STATUSES = ['trialing', 'active', 'cancelled', 'expired'] as const;
 
 /**
- * Mama Cares Plus: talking to her doctor (chat and calls). One row per mother.
+ * BumpCare Plus: talking to her doctor (chat and calls). One row per mother.
  * Paid with payments.purpose = 'maternal_subscription'; admins can also grant it.
  */
 export const maternalSubscriptions = mysqlTable(

@@ -174,7 +174,7 @@ export async function inAppGreeting(userId: string, app: AssistantApp, now = new
 const CHECK_IN_MIN_ACCOUNT_AGE_MS = 24 * 3_600_000;
 
 /**
- * Mama Cares reaches out once: "is anything hard to use?", with the feedback
+ * BumpCare reaches out once: "is anything hard to use?", with the feedback
  * form and a person one tap away. Not a sales message and never about her
  * pregnancy. Only with outreach on, outside her quiet hours, a day or more after
  * she joined, never after she opted out, complained or seemed distressed,
@@ -210,10 +210,10 @@ export async function mamaCaresCheckIn(userId: string, now = new Date(), timeZon
 }
 
 /**
- * Test tool (admin, never in production): sends the Mama Cares check-in to
+ * Test tool (admin, never in production): sends the BumpCare check-in to
  * one account now, skipping the timing rules (a day after joining, once only,
  * quiet hours, once a week) so the team can see it in the app. Still needs
- * the Mama Cares assistant switched on.
+ * the BumpCare assistant switched on.
  */
 export async function sendTestCheckIn(userId: string) {
   const { conversationId, messageId } = await startOutreachConversation(
@@ -268,7 +268,7 @@ export async function greetingBlockers(userId: string, now = new Date()) {
   return reasons;
 }
 
-/** Test tool: why the Mama Cares check-in would not be sent now, in plain words (empty: it would). */
+/** Test tool: why the BumpCare check-in would not be sent now, in plain words (empty: it would). */
 export async function checkInBlockers(userId: string, now = new Date()) {
   const flags = await getAssistantFlags();
   const zone = await knownTimeZone(userId);

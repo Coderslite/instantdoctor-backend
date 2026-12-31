@@ -57,7 +57,7 @@ export function assertPlainText(text: string) {
 
 // ─── Serializing ─────────────────────────────────────────────────────────────
 
-const STAFF = { kind: 'staff' as const, memberId: null, displayName: 'Mama Cares team', badges: [] as string[], isYou: false };
+const STAFF = { kind: 'staff' as const, memberId: null, displayName: 'BumpCare team', badges: [] as string[], isYou: false };
 
 async function profilesOf(userIds: Array<string | null>) {
   const ids = [...new Set(userIds.filter((v): v is string => Boolean(v)))];

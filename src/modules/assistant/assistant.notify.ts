@@ -13,7 +13,7 @@ import { logger } from '../../lib/logger.js';
  * the conversation go in the email, only who, what kind, and a link.
  */
 
-const APP_NAME: Record<AssistantApp, string> = { instant_doctor: 'Instant Doctor', mama_cares: 'Mama Cares', web: 'Website' };
+const APP_NAME: Record<AssistantApp, string> = { instant_doctor: 'Instant Doctor', mama_cares: 'BumpCare', web: 'Website' };
 
 const REASON: Record<AssistantHandoffReason, { title: string; text: string; urgent?: boolean }> = {
   user_request: { title: 'Someone asked for a person', text: 'They asked to talk to a person from the team in the app help chat.' },

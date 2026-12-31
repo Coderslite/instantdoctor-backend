@@ -117,7 +117,7 @@ export const COMMUNITY_CONFIG = {
   /** PLACEHOLDER until the owner approves the text. */
   policy: {
     status: 'placeholder' as 'placeholder' | 'approved',
-    title: 'Mama Cares community policy',
+    title: 'BumpCare community policy',
     body: 'PLACEHOLDER. The community policy is being written and has not been approved yet.',
   },
 };

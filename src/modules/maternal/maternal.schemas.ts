@@ -84,7 +84,7 @@ export const vitalSchema = z
 
 export const vitalsQuery = z.object({ limit: z.coerce.number().int().min(1).max(200).default(50) });
 
-/** Red-flag symptoms reported from the Mama Cares safety screen (client-defined keys). */
+/** Red-flag symptoms reported from the BumpCare safety screen (client-defined keys). */
 export const redFlagSchema = z
   .object({
     symptoms: z.array(z.string().trim().regex(/^[a-zA-Z_]{1,40}$/)).min(1).max(20),
@@ -92,7 +92,7 @@ export const redFlagSchema = z
   })
   .strict();
 
-/** Book a call with her doctor, included in Mama Cares Plus (her assigned doctor, the admin's call type). */
+/** Book a call with her doctor, included in BumpCare Plus (her assigned doctor, the admin's call type). */
 export const memberBookingSchema = z
   .object({
     startTime: isoDateTime(),

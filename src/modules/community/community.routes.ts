@@ -24,7 +24,7 @@ import { planFeatureGate } from '../maternal/maternal.plan.js';
 import * as sessions from './community.sessions.js';
 
 /**
- * The Mama Cares community, mounted at /community and /admin/community: new
+ * The BumpCare community, mounted at /community and /admin/community: new
  * prefixes, so no existing route changes. Everything but /config and /policy
  * answers 404 while the `community` switch is off. There is no endpoint for
  * messages between members.
@@ -43,7 +43,7 @@ const perUser = (limit: number) =>
 
 const on = requireCommunity();
 const member = [authenticate, requireRole('user'), on, perUser(240)];
-/** Posting, replying and reacting: free unless the admin put the community in Mama Cares Plus. */
+/** Posting, replying and reacting: free unless the admin put the community in BumpCare Plus. */
 const paid = planFeatureGate('community');
 const memberSessions = [authenticate, requireRole('user'), requireCommunity('community_doctor_sessions'), perUser(240)];
 const doctor = [authenticate, requireRole('doctor'), requireCommunity('community_doctor_sessions')];

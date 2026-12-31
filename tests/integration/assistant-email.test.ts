@@ -47,7 +47,7 @@ describe('assistant team emails', () => {
     const sent = await teamMail();
     expect(sent).toHaveLength(1);
     expect(sent[0]!.to).toBe('contact@instantdoctor.co');
-    expect(sent[0]!.subject).toBe('[Mama Cares help] Someone asked for a person');
+    expect(sent[0]!.subject).toBe('[BumpCare help] Someone asked for a person');
     expect(sent[0]!.text).toContain('Ada Obi');
     expect(sent[0]!.text).toContain(`/assistant?c=${conversationId}`);
     expect(sent[0]!.text).not.toContain('password');
@@ -58,7 +58,7 @@ describe('assistant team emails', () => {
     const res = await send(mother.token, 'I have chest pain');
     expect(res.body.reply.kind).toBe('emergency');
     const sent = await teamMail();
-    expect(sent.map((m) => m.subject)).toEqual(['[Urgent] [Mama Cares help] Emergency message']);
+    expect(sent.map((m) => m.subject)).toEqual(['[Urgent] [BumpCare help] Emergency message']);
     expect(sent[0]!.to).toBe(env.ASSISTANT_HANDOFF_EMAIL);
     expect(sent[0]!.text).not.toMatch(/chest/i);
   });
@@ -70,7 +70,7 @@ describe('assistant team emails', () => {
     await send(mother.token, 'Hello, are you there?', 'mama_cares', conversationId);
     await send(mother.token, 'Still waiting', 'mama_cares', conversationId);
     const subjects = (await teamMail()).map((m) => m.subject);
-    expect(subjects).toEqual(['[Mama Cares help] Someone asked for a person', '[Mama Cares help] New message while waiting for the team']);
+    expect(subjects).toEqual(['[BumpCare help] Someone asked for a person', '[BumpCare help] New message while waiting for the team']);
 
     // 31 minutes later it may email again.
     notifyMessageWhileWaiting({ userId: mother.id, app: 'mama_cares', conversationId }, Date.now() + 31 * 60_000);
@@ -86,7 +86,7 @@ describe('assistant team emails', () => {
 
     const sent = await teamMail();
     expect(sent).toHaveLength(1);
-    expect(sent[0]!.subject).toMatch(/^\[Mama Cares feedback\] /);
+    expect(sent[0]!.subject).toMatch(/^\[BumpCare feedback\] /);
     expect(sent[0]!.to).toBe(env.ASSISTANT_TEAM_EMAIL);
     expect(sent[0]!.text).toContain('The menu is confusing');
     expect(sent[0]!.text).toContain('Bisi');

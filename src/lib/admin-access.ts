@@ -22,11 +22,11 @@ export const ADMIN_AREAS = [
   'notifications',
   'settings',
   'team',
-  /** Mama Cares: maternal patients, alerts queue, content and waitlist. */
+  /** BumpCare: maternal patients, alerts queue, content and waitlist. */
   'maternal',
   /** The in-app assistant: inbox and handoffs, feedback reports, help articles, outreach and sales numbers. */
   'assistant',
-  /** The Mama Cares community: moderation, groups, roster and doctor sessions. A community role is also needed. */
+  /** The BumpCare community: moderation, groups, roster and doctor sessions. A community role is also needed. */
   'community',
 ] as const;
 export type AdminArea = (typeof ADMIN_AREAS)[number];
@@ -144,7 +144,7 @@ const RULES: Rule[] = [
   // App store badge clicks from the website: counts and sources, no personal data.
   { path: /^\/download-clicks(\/|$)/, areas: ['overview'] },
 
-  // Mama Cares. Switches and prices sit with settings, like Instant Doctor's; the rest is the maternal area.
+  // BumpCare. Switches and prices sit with settings, like Instant Doctor's; the rest is the maternal area.
   { path: /^\/maternal\/flags$/, methods: GET, areas: ['settings', 'maternal'] },
   { path: /^\/maternal\/flags$/, areas: ['settings'] },
   { path: /^\/maternal\/packages(\/|$)/, methods: GET, areas: ['settings', 'maternal'] },

@@ -79,9 +79,9 @@ export const OFFER_COPY: OfferCopy[] = [
   {
     key: 'mama_cares_plus',
     app: 'mama_cares',
-    title: 'Mama Cares Plus',
+    title: 'BumpCare Plus',
     body: 'Message and call your doctor in the app for {price} a month. Emergency help in the app is always free.',
-    cta: 'See Mama Cares Plus',
+    cta: 'See BumpCare Plus',
     route: 'doctor',
     paymentPurpose: 'maternal_subscription',
   },

@@ -122,7 +122,7 @@ const schema = z
     /** Serve Swagger UI at /docs and the spec at /openapi.json. */
     API_DOCS_ENABLED: bool.default(true),
     /**
-     * Hard kill-switch for Mama Cares (src/modules/maternal). Off by default: every
+     * Hard kill-switch for BumpCare (src/modules/maternal). Off by default: every
      * /maternal and /admin/maternal route answers 404 and GET /maternal/config reports
      * everything off. When on, the per-surface flags in app_settings decide (no deploy).
      */
@@ -132,7 +132,7 @@ const schema = z
     // then the runtime flags in app_settings decide. With no model configured it still
     // works from rules and the knowledge base. ──
     ASSISTANT_ENABLED: bool.default(false),
-    /** Admin test tools (send the Mama Cares check-in now). Off by default; never on a live database. */
+    /** Admin test tools (send the BumpCare check-in now). Off by default; never on a live database. */
     ASSISTANT_TEST_TOOLS: bool.default(false),
     /** Where a handover from the assistant to a person is emailed: someone needs a person, emergencies, a new message while they wait. Comma-separate several. */
     ASSISTANT_HANDOFF_EMAIL: z.string().default('contact@instantdoctor.co'),
@@ -157,7 +157,7 @@ const schema = z
     /** Days to keep assistant transcripts before they are deleted. */
     ASSISTANT_RETENTION_DAYS: z.coerce.number().int().min(1).max(3650).default(180),
 
-    // ── Mama Cares community (src/modules/community). The switches live in app_settings
+    // ── BumpCare community (src/modules/community). The switches live in app_settings
     // and all start off; the rest of its settings are in community.config.ts. ──
     /** Texts the phone codes. `none`: no codes can be sent, so the phone check stays off. `log` writes codes to the server log (never on a live database). */
     COMMUNITY_SMS_PROVIDER: z.enum(['none', 'log']).default('none'),

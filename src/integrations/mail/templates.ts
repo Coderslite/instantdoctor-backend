@@ -1334,7 +1334,7 @@ export function opsAssistantAlert(input: OpsAlertInput): RenderedMail {
 
 /** An urgent community item or an escalation. Never quotes a post. */
 export function opsCommunityAlert(input: OpsAlertInput): RenderedMail {
-  return opsAlert(input, 'Internal notification for the Mama Cares community moderators.');
+  return opsAlert(input, 'Internal notification for the BumpCare community moderators.');
 }
 
 interface OpsAlertInput {

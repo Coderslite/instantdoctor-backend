@@ -52,7 +52,7 @@ export async function sendTest(input: z.infer<typeof testSendSchema>): Promise<T
   const app = appOf(input.kind);
   const flags = await getAssistantFlags();
   if (app === 'mama_cares' ? !flags.mama_cares_assistant : !flags.assistant)
-    throw conflict('ASSISTANT_OFF', `Turn on the ${app === 'mama_cares' ? 'Mama Cares assistant' : 'Assistant'} in Switches first.`);
+    throw conflict('ASSISTANT_OFF', `Turn on the ${app === 'mama_cares' ? 'BumpCare assistant' : 'Assistant'} in Switches first.`);
   const [account] = await db.select({ id: users.id, role: users.role }).from(users).where(eq(users.email, input.email));
   if (!account || account.role !== 'user') throw notFound('Patient account with that email');
   const userId = account.id;
@@ -67,7 +67,7 @@ export async function sendTest(input: z.infer<typeof testSendSchema>): Promise<T
         conversationId,
         pushed,
         normallyBlockedBy,
-        where: pushed ? 'Mama Cares: a notification, and App help.' : 'Mama Cares: App help (no push token from the Mama Cares app on this account yet).',
+        where: pushed ? 'BumpCare: a notification, and App help.' : 'BumpCare: App help (no push token from the BumpCare app on this account yet).',
       };
     }
     case 'instant_doctor_greeting': {
@@ -105,7 +105,7 @@ export async function sendTest(input: z.infer<typeof testSendSchema>): Promise<T
         conversationId: conversation.id,
         pushed: false,
         normallyBlockedBy,
-        where: `${app === 'mama_cares' ? 'Mama Cares: App help' : 'Instant Doctor: the assistant chat'}. Offers never send a notification. In real use the offer button appears under an answer when they ask about plans.`,
+        where: `${app === 'mama_cares' ? 'BumpCare: App help' : 'Instant Doctor: the assistant chat'}. Offers never send a notification. In real use the offer button appears under an answer when they ask about plans.`,
       };
     }
   }

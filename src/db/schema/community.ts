@@ -3,7 +3,7 @@ import { createdAt, id, timestamp, updatedAt } from '../columns.js';
 import { admins, users } from './users.js';
 
 /**
- * Mama Cares community. Every table is new, prefixed `community_` (a `reports`
+ * BumpCare community. Every table is new, prefixed `community_` (a `reports`
  * table already exists) and owned by src/modules/community. No existing table
  * or column is changed.
  */
@@ -435,7 +435,7 @@ export const communityModerationActions = mysqlTable(
   ],
 );
 
-/** Community access only: the person's Instant Doctor and Mama Cares accounts keep working. */
+/** Community access only: the person's Instant Doctor and BumpCare accounts keep working. */
 export const communitySuspensions = mysqlTable(
   'community_suspensions',
   {

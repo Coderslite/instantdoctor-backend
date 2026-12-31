@@ -130,7 +130,7 @@ const sendSchema = z
 assistantRouter.post('/messages', ...user, perUser(20), requireApp, async (req, res) => {
   const input = parse(sendSchema, req.body);
   const { userId } = currentUser(req);
-  // Mama Cares only: the admin may put the assistant in Mama Cares Plus.
+  // BumpCare only: the admin may put the assistant in BumpCare Plus.
   if (input.app === 'mama_cares') await requireFeature(userId, 'assistant');
   if (input.conversationId) typing.userSent(input.conversationId);
   const result = await respond(userId, input.app, input.text, input.conversationId, zoneOf(res));
@@ -160,7 +160,7 @@ assistantRouter.post('/conversations/:id/typing', ...user, async (req, res) => {
 });
 
 /**
- * This device's push token, for apps that keep their own (Mama Cares). Works
+ * This device's push token, for apps that keep their own (BumpCare). Works
  * whatever is switched on, so pushes start as soon as the assistant is on.
  */
 assistantRouter.put('/push-token', ...user, async (req, res) => {
@@ -278,7 +278,7 @@ adminAssistantRouter.get('/dashboard', async (req, res) => res.json(await admin.
 /** Sends one proactive message (check-in, greeting or offer) to one account now, to try it in the app. */
 adminAssistantRouter.post('/test/send', async (req, res) => res.status(201).json(await testtools.sendTest(parse(testtools.testSendSchema, req.body))));
 
-/** The first test tool, kept for existing callers: the Mama Cares check-in. */
+/** The first test tool, kept for existing callers: the BumpCare check-in. */
 const testCheckInSchema = z.object({ email: z.string().trim().toLowerCase().email().max(255) }).strict();
 adminAssistantRouter.post('/test/check-in', async (req, res) => {
   const { email } = parse(testCheckInSchema, req.body);

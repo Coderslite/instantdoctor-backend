@@ -10,7 +10,7 @@ import { currentUser } from '../../middleware/authenticate.js';
 import { AFRICAN_COUNTRIES } from '../pricing/pricing.service.js';
 
 /**
- * Mama Cares Plus: the paid part of Mama Cares (owner, 2026-12-17). Only talking
+ * BumpCare Plus: the paid part of BumpCare (owner, 2026-12-17). Only talking
  * to her doctor is paid (chat and calls); safety, logging and the guide stay free.
  *
  * Plan settings live in `app_settings` under their own key, so admins change the
@@ -22,7 +22,7 @@ export const MATERNAL_PLAN_KEY = 'maternal_plan';
 const hour = z.number().int().min(0).max(24);
 
 /**
- * Features the admin can put behind Mama Cares Plus, or leave free (owner,
+ * Features the admin can put behind BumpCare Plus, or leave free (owner,
  * 2026-12-22). Locking a feature stops new use only: what she already saved
  * stays hers to read and delete. Safety tools (help now, warning signs,
  * readings, kicks, contractions) are never on this list and stay free.
@@ -31,7 +31,7 @@ const hour = z.number().int().min(0).max(24);
  */
 export const PLAN_FEATURES = {
   doctor_chat: 'Messaging your doctor',
-  assistant: 'The Mama Cares assistant',
+  assistant: 'The BumpCare assistant',
   memories: 'Adding memories',
   birth_prep: 'Birth prep',
   community: 'Posting, replying and reacting in the community',
@@ -264,11 +264,11 @@ export async function activateSubscription(tx: Tx, userId: string, opts: { grant
 export async function subscriptionCheckout(userId: string) {
   const [plan, african, row] = await Promise.all([getPlanSettings(), isAfrican(userId), findSub(userId)]);
   const price = planPrice(plan, african);
-  if (price.amount <= 0) throw conflict('NOT_PAYABLE', 'Mama Cares Plus has no price set yet');
+  if (price.amount <= 0) throw conflict('NOT_PAYABLE', 'BumpCare Plus has no price set yet');
   return { purposeRefId: row?.id ?? null, ...price };
 }
 
-const membershipRequired = (what: string) => new AppError(403, 'MEMBERSHIP_REQUIRED', `${what} is part of Mama Cares Plus`);
+const membershipRequired = (what: string) => new AppError(403, 'MEMBERSHIP_REQUIRED', `${what} is part of BumpCare Plus`);
 
 /** Gate for calls: 403 MEMBERSHIP_REQUIRED, so the app shows the plan screen. */
 export async function requireMember(userId: string, exec: Executor = db) {

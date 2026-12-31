@@ -890,7 +890,7 @@ export async function createAppointment(input: AppointmentCreate) {
   return getAppointment(id);
 }
 
-/** Instant Doctor packages only; Mama Cares packages (programme = 'maternal') are managed under /admin/maternal/packages. */
+/** Instant Doctor packages only; BumpCare packages (programme = 'maternal') are managed under /admin/maternal/packages. */
 export async function listAppointmentPackages() {
   return db
     .select()

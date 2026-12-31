@@ -82,7 +82,7 @@ export async function startPhoneCheck(userId: string, raw: string) {
       .where(eq(communityPhoneVerifications.userId, userId));
   });
   try {
-    await sender.send(phone, `${code} is your Mama Cares community code. It works for ${C.codeMinutes} minutes.`);
+    await sender.send(phone, `${code} is your BumpCare community code. It works for ${C.codeMinutes} minutes.`);
   } catch (err) {
     logger.error({ err }, 'Community SMS failed');
     throw serviceUnavailable("We couldn't send the code. Please try again shortly.");

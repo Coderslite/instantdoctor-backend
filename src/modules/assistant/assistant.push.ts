@@ -10,7 +10,7 @@ import { newId } from '../../lib/ids.js';
  * reply from the team, or a check-in. (Answers to their own questions come
  * back in the open chat, so they get no push.)
  *
- * Instant Doctor uses the existing users.fcm_token. Mama Cares registers its
+ * Instant Doctor uses the existing users.fcm_token. BumpCare registers its
  * own token in app_push_tokens and never writes users.fcm_token, so it can't
  * take over the live app's appointment, order and payment pushes.
  */
@@ -59,8 +59,8 @@ async function tokensFor(userId: string, app: AssistantApp): Promise<string[]> {
 }
 
 const TITLES: Record<'staff' | 'assistant', Record<'instant_doctor' | 'mama_cares', string>> = {
-  staff: { instant_doctor: 'Instant Doctor team', mama_cares: 'Mama Cares team' },
-  assistant: { instant_doctor: 'Instant Doctor assistant (automated)', mama_cares: 'Mama Cares assistant (automated)' },
+  staff: { instant_doctor: 'Instant Doctor team', mama_cares: 'BumpCare team' },
+  assistant: { instant_doctor: 'Instant Doctor assistant (automated)', mama_cares: 'BumpCare assistant (automated)' },
 };
 
 /** The first words of the message, without the "Automated assistant:" label the title already gives. */

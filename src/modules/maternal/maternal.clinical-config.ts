@@ -2,13 +2,13 @@
  * ════════════════════════════════════════════════════════════════════════════
  *  PENDING CLINICAL SIGN-OFF
  * ════════════════════════════════════════════════════════════════════════════
- * Every clinical number and every patient-facing alert sentence used by Mama Cares
+ * Every clinical number and every patient-facing alert sentence used by BumpCare
  * is in this one file. NONE of it has been reviewed by a clinician. The values
- * are placeholders taken from what the Mama Cares prototype already showed, or
+ * are placeholders taken from what the BumpCare prototype already showed, or
  * from widely published guidance named beside each value. They must be confirmed
  * or replaced by a named, qualified obstetric clinician before launch.
  *
- * The API serves these values to Mama Cares (GET /maternal/config), so the app
+ * The API serves these values to BumpCare (GET /maternal/config), so the app
  * and the alerts use the same numbers. Every alert records `signOff` in its
  * `details`, so alerts raised before sign-off can be found later.
  *
@@ -26,7 +26,7 @@ export const CLINICAL_SIGN_OFF = {
 export const MATERNAL_THRESHOLDS = {
   /**
    * PENDING CLINICAL SIGN-OFF
-   * attention: 140/90 is the level the Mama Cares prototype already flagged as "high".
+   * attention: 140/90 is the level the BumpCare prototype already flagged as "high".
    * urgent: 160/110 is the commonly published "severe range". Either systolic OR diastolic triggers.
    */
   bloodPressure: {
@@ -46,7 +46,7 @@ export const MATERNAL_THRESHOLDS = {
    * PENDING CLINICAL SIGN-OFF
    * Fewer than `minimumCount` movements over a session of at least `windowMinutes`,
    * from `fromWeek`, raises an URGENT alert.
-   * NOTE FOR THE REVIEWER: the Mama Cares kick-counter copy says "what matters is
+   * NOTE FOR THE REVIEWER: the BumpCare kick-counter copy says "what matters is
    * any change from your normal — not a target number". A fixed count may conflict
    * with that guidance. Decide whether to keep a count threshold at all.
    */
@@ -57,7 +57,7 @@ export const MATERNAL_THRESHOLDS = {
   },
   /**
    * PENDING CLINICAL SIGN-OFF
-   * 7.8 mmol/L is the level the Mama Cares prototype already flagged as "high" (any reading).
+   * 7.8 mmol/L is the level the BumpCare prototype already flagged as "high" (any reading).
    */
   glucose: {
     attentionMmol: 7.8,

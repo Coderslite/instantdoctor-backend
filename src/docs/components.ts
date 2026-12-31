@@ -1159,7 +1159,7 @@ export const VideoCallCredentials = z
   })
   .meta({ id: 'VideoCallCredentials' });
 
-// ─── Mama Cares (maternal) ───────────────────────────────────────────────────
+// ─── BumpCare (maternal) ───────────────────────────────────────────────────
 
 const isoDate = z.iso.date().meta({ example: '2027-03-14' });
 const MaternalDoctor = z

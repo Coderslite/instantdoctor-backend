@@ -1,4 +1,4 @@
-# Baseline: test, lint and typecheck results before Mama Cares work
+# Baseline: test, lint and typecheck results before BumpCare work
 
 Recorded 2026-12-17, before any code change in any repo. Every later phase is compared against this.
 A check that passes here and fails later is a stop-and-ask.

@@ -217,7 +217,7 @@ const THANKS = /^(thanks|thank you|thank you so much|thanks a lot|ok|okay|ok tha
 /** "Thanks", "ok": a short acknowledgement, not a new greeting. */
 export const isThanks = (text: string) => THANKS.test(normalize(text));
 
-const PLANS = /\b(plan|plans|price|prices|pricing|cost|costs|how much|subscription|subscribe|family care|mama cares plus|premium|membership|package|packages)\b/;
+const PLANS = /\b(plan|plans|price|prices|pricing|cost|costs|how much|subscription|subscribe|family care|bumpcare plus|bump care plus|premium|membership|package|packages)\b/;
 
 /** Words that make a message about using the app. */
 const APP = /\b(app|book|booking|appointment|consult|consultation|pay|payment|paid|card|wallet|refund|login|log in|sign in|signin|sign up|password|account|otp|verification|verify|code|email|result|results|prescription|prescriptions|records?|chat|video|call|camera|microphone|mic|notification|profile|settings|tools?|care team|emergency (info|contacts?|numbers?)|subscription|plan|family|doctor|screen|tab|where|how do i|how can i|how to)\b/;

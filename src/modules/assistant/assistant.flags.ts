@@ -20,7 +20,7 @@ export const assistantFlagsSchema = z.object({
   outreach: z.boolean().default(false),
   /** Plan offers, only for users who gave marketing consent. */
   sales: z.boolean().default(false),
-  /** The Mama Cares onboarding guide, help chat and feedback prompt. */
+  /** The BumpCare onboarding guide, help chat and feedback prompt. */
   mama_cares_assistant: z.boolean().default(false),
 });
 export type AssistantFlags = z.infer<typeof assistantFlagsSchema>;

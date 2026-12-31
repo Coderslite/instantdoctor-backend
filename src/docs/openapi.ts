@@ -2965,10 +2965,10 @@ op('get', '/video-call/credentials', {
   errors: { 404: 'NOT_FOUND' },
 });
 
-// ─── Mama Cares (maternal) ───────────────────────────────────────────────────
+// ─── BumpCare (maternal) ───────────────────────────────────────────────────
 // Off unless MATERNAL_ENABLED=true and the matching runtime flag is on; disabled routes answer 404 FEATURE_DISABLED.
 
-const MATERNAL_OFF = 'FEATURE_DISABLED — Mama Cares (or this part of it) is switched off';
+const MATERNAL_OFF = 'FEATURE_DISABLED — BumpCare (or this part of it) is switched off';
 const m = c.Maternal;
 const maternalOp = (method: Method, path: string, o: Omit<Operation, 'tag'>) =>
   op(method, path, { tag: 'Maternal', ...o, errors: { 404: MATERNAL_OFF, ...o.errors } });
@@ -2983,13 +2983,13 @@ const maternalAdminOp = (method: Method, path: string, summary: string, extra: P
   });
 
 maternalOp('get', '/maternal/config', {
-  summary: 'Which Mama Cares surfaces are on, and the clinical values the app uses (PENDING CLINICAL SIGN-OFF)',
+  summary: 'Which BumpCare surfaces are on, and the clinical values the app uses (PENDING CLINICAL SIGN-OFF)',
   auth: false,
   ok: { 200: m.Config },
   errors: {},
 });
 maternalOp('post', '/maternal/waitlist', {
-  summary: 'Join the Mama Cares launch waitlist (201 new, 200 already on it)',
+  summary: 'Join the BumpCare launch waitlist (201 new, 200 already on it)',
   auth: false,
   body: maternal.waitlistSchema,
   ok: { 201: z.object({ joined: z.literal(true) }), 200: z.object({ joined: z.literal(true) }) },
@@ -3041,11 +3041,11 @@ maternalOp('post', '/maternal/alerts', {
   errors: { 404: 'NO_PREGNANCY' },
 });
 maternalOp('get', '/maternal/packages', {
-  summary: 'Mama Cares consultation packages, priced for my region by the same rules as Instant Doctor packages',
+  summary: 'BumpCare consultation packages, priced for my region by the same rules as Instant Doctor packages',
   role: 'user',
   ok: { 200: adminJson },
 });
-maternalOp('get', '/maternal/subscription', { summary: 'My Mama Cares Plus plan and its price for my region', role: 'user', ok: { 200: adminJson } });
+maternalOp('get', '/maternal/subscription', { summary: 'My BumpCare Plus plan and its price for my region', role: 'user', ok: { 200: adminJson } });
 maternalOp('post', '/maternal/subscription/trial', { summary: 'Start the one free trial', role: 'user', ok: { 201: adminJson }, errors: { 409: 'TRIAL_UNAVAILABLE' } });
 maternalOp('post', '/maternal/subscription/cancel', {
   summary: 'Stop renewal; access continues to the end of the trial or paid period. Pay or renew with POST /payments { purpose: "maternal_subscription" }.',
@@ -3055,7 +3055,7 @@ maternalOp('post', '/maternal/subscription/cancel', {
 });
 maternalOp('get', '/maternal/messages', { summary: 'My chat with my doctor, oldest first, plus the unread count', role: 'user', query: maternal.messagesQuery, ok: { 200: adminJson } });
 maternalOp('post', '/maternal/messages', {
-  summary: 'Send my doctor a message or a file (upload with POST /uploads purpose chat_attachment). Mama Cares Plus.',
+  summary: 'Send my doctor a message or a file (upload with POST /uploads purpose chat_attachment). BumpCare Plus.',
   role: 'user',
   body: maternal.messageSchema,
   ok: { 201: adminJson },
@@ -3065,7 +3065,7 @@ maternalOp('post', '/maternal/messages/read', { summary: 'Mark my doctor’s mes
 maternalOp('get', '/maternal/slots', { summary: 'Bookable call times with my doctor on a day (plan call hours)', role: 'user', query: maternal.slotsQuery, ok: { 200: adminJson } });
 maternalOp('get', '/maternal/appointments', { summary: 'My calls with my doctor, newest first, with the doctor’s notes', role: 'user', ok: { 200: adminJson } });
 maternalOp('post', '/maternal/appointments', {
-  summary: 'Book a call with my doctor, included in Mama Cares Plus (no payment). Same slot rules and Idempotency-Key semantics as POST /appointments.',
+  summary: 'Book a call with my doctor, included in BumpCare Plus (no payment). Same slot rules and Idempotency-Key semantics as POST /appointments.',
   role: 'user',
   idempotent: true,
   body: maternal.memberBookingSchema,
@@ -3097,12 +3097,12 @@ maternalOp('get', '/maternal/memories/:id', { summary: 'One of her memories', ro
 maternalOp('patch', '/maternal/memories/:id', { summary: 'Change a memory; photos taken out are deleted', role: 'user', body: maternal.memoryUpdateSchema, ok: { 200: adminJson } });
 maternalOp('delete', '/maternal/memories/:id', { summary: 'Delete a memory and its photos', role: 'user', ok: { 204: null } });
 maternalOp('get', '/maternal/doctor/patients', {
-  summary: 'Mama Cares patients assigned to me, with urgent-alert flags and messages waiting',
+  summary: 'BumpCare patients assigned to me, with urgent-alert flags and messages waiting',
   role: 'doctor',
   ok: { 200: adminJson },
 });
 maternalOp('get', '/maternal/doctor/patients/:id', {
-  summary: 'One of my Mama Cares patients: pregnancy, readings, alerts, diary, check-ups and our calls (id = pregnancy id)',
+  summary: 'One of my BumpCare patients: pregnancy, readings, alerts, diary, check-ups and our calls (id = pregnancy id)',
   role: 'doctor',
   params: idParam,
   ok: { 200: adminJson },
@@ -3118,8 +3118,8 @@ maternalOp('put', '/maternal/doctor/patients/:id/high-risk', {
 maternalOp('get', '/maternal/doctor/patients/:id/messages', { summary: 'A patient’s chat with me (id = pregnancy id)', role: 'doctor', params: idParam, query: maternal.messagesQuery, ok: { 200: adminJson } });
 maternalOp('post', '/maternal/doctor/patients/:id/messages', { summary: 'Reply to my patient', role: 'doctor', params: idParam, body: maternal.replySchema, ok: { 201: adminJson } });
 
-maternalAdminOp('get', '/admin/maternal/flags', 'Mama Cares runtime switches');
-maternalAdminOp('put', '/admin/maternal/flags', 'Turn Mama Cares surfaces on or off (no deploy)', { body: updateMaternalFlagsSchema });
+maternalAdminOp('get', '/admin/maternal/flags', 'BumpCare runtime switches');
+maternalAdminOp('put', '/admin/maternal/flags', 'Turn BumpCare surfaces on or off (no deploy)', { body: updateMaternalFlagsSchema });
 maternalAdminOp('get', '/admin/maternal/assignment', 'Which doctors new mothers are assigned to, in rotation');
 maternalAdminOp('put', '/admin/maternal/assignment', 'Limit rotation to specialties (empty = every doctor)', { body: assignmentSettingsSchema });
 maternalAdminOp('get', '/admin/maternal/patients', 'Maternal patients, those with urgent open alerts first', { query: maternal.adminPatientsQuery });
@@ -3129,22 +3129,22 @@ maternalAdminOp('get', '/admin/maternal/alerts', 'Alerts queue with each alert�
 maternalAdminOp('post', '/admin/maternal/alerts/:id/acknowledge', 'Acknowledge an alert', { params: idParam, body: maternal.alertNoteSchema, errors: { 409: 'ALERT_RESOLVED' } });
 maternalAdminOp('post', '/admin/maternal/alerts/:id/escalate', 'Escalate an alert to another doctor', { params: idParam, body: maternal.escalateSchema, errors: { 409: 'ALERT_RESOLVED' } });
 maternalAdminOp('post', '/admin/maternal/alerts/:id/resolve', 'Close an alert', { params: idParam, body: maternal.alertNoteSchema });
-maternalAdminOp('get', '/admin/maternal/packages', 'Mama Cares consultation packages (USD; priced like Instant Doctor packages)');
-maternalAdminOp('post', '/admin/maternal/packages', 'Create a Mama Cares package', { body: maternal.maternalPackageSchema, ok: { 201: adminJson } });
-maternalAdminOp('patch', '/admin/maternal/packages/:id', 'Edit a Mama Cares package (only the fields sent change)', { params: idParam, body: maternal.updateMaternalPackageSchema });
-maternalAdminOp('get', '/admin/maternal/appointments', 'Consultations booked with Mama Cares packages and their payment state', { query: maternal.adminListQuery });
+maternalAdminOp('get', '/admin/maternal/packages', 'BumpCare consultation packages (USD; priced like Instant Doctor packages)');
+maternalAdminOp('post', '/admin/maternal/packages', 'Create a BumpCare package', { body: maternal.maternalPackageSchema, ok: { 201: adminJson } });
+maternalAdminOp('patch', '/admin/maternal/packages/:id', 'Edit a BumpCare package (only the fields sent change)', { params: idParam, body: maternal.updateMaternalPackageSchema });
+maternalAdminOp('get', '/admin/maternal/appointments', 'Consultations booked with BumpCare packages and their payment state', { query: maternal.adminListQuery });
 maternalAdminOp('get', '/admin/maternal/content', 'All maternal content, drafts included');
 maternalAdminOp('post', '/admin/maternal/content', 'Create maternal content', { body: maternal.contentSchema, ok: { 201: adminJson } });
 maternalAdminOp('patch', '/admin/maternal/content/:id', 'Edit maternal content', { params: idParam, body: maternal.updateContentSchema });
 maternalAdminOp('delete', '/admin/maternal/content/:id', 'Delete maternal content', { params: idParam, ok: { 204: null } });
-maternalAdminOp('get', '/admin/maternal/plan', 'Mama Cares Plus settings: price, trial, calls, doctor pay per call, call hours');
-maternalAdminOp('put', '/admin/maternal/plan', 'Change Mama Cares Plus settings (no deploy)', { body: plan.updatePlanSettingsSchema });
-maternalAdminOp('get', '/admin/maternal/subscriptions', 'Mama Cares Plus members and trials', { query: maternal.adminSubscriptionsQuery });
-maternalAdminOp('post', '/admin/maternal/subscriptions/grant', 'Give a mother one period of Mama Cares Plus without payment', { body: maternal.grantSchema });
+maternalAdminOp('get', '/admin/maternal/plan', 'BumpCare Plus settings: price, trial, calls, doctor pay per call, call hours');
+maternalAdminOp('put', '/admin/maternal/plan', 'Change BumpCare Plus settings (no deploy)', { body: plan.updatePlanSettingsSchema });
+maternalAdminOp('get', '/admin/maternal/subscriptions', 'BumpCare Plus members and trials', { query: maternal.adminSubscriptionsQuery });
+maternalAdminOp('post', '/admin/maternal/subscriptions/grant', 'Give a mother one period of BumpCare Plus without payment', { body: maternal.grantSchema });
 maternalAdminOp('get', '/admin/maternal/conversations', 'Mothers’ chats with their doctors, newest first (waiting = unanswered)', { query: maternal.conversationsQuery });
 maternalAdminOp('get', '/admin/maternal/conversations/:pregnancyId/messages', 'One chat', { params: z.object({ pregnancyId: z.string() }), query: maternal.messagesQuery });
 maternalAdminOp('post', '/admin/maternal/conversations/:pregnancyId/messages', 'Reply for the care team', { params: z.object({ pregnancyId: z.string() }), body: maternal.replySchema, ok: { 201: adminJson } });
-maternalAdminOp('get', '/admin/maternal/waitlist', 'Mama Cares waitlist sign-ups', { query: maternal.adminListQuery });
+maternalAdminOp('get', '/admin/maternal/waitlist', 'BumpCare waitlist sign-ups', { query: maternal.adminListQuery });
 
 // ─── Document ────────────────────────────────────────────────────────────────
 
@@ -3295,7 +3295,7 @@ communityAdminOp('get', '/groups/:id/posts', 'A group’s posts with their statu
 communityAdminOp('post', '/groups/:id/threads', 'Start a pinned staff thread', { body: community.staffThreadSchema, ok: { 201: adminJson } });
 communityAdminOp('get', '/posts/:id', 'A whole thread with every status');
 communityAdminOp('put', '/posts/:id/pin', 'Pin or unpin a staff thread or session', { body: community.pinSchema });
-communityAdminOp('post', '/posts/:id/replies', 'Reply as the Mama Cares team', { body: community.editReplySchema, ok: { 201: adminJson } });
+communityAdminOp('post', '/posts/:id/replies', 'Reply as the BumpCare team', { body: community.editReplySchema, ok: { 201: adminJson } });
 communityAdminOp('put', '/replies/:id/pin', 'Pin or unpin an answer', { body: community.pinSchema });
 communityAdminOp('get', '/sessions', 'Doctor sessions', { query: paginationQuery });
 communityAdminOp('post', '/sessions', 'Schedule a doctor session', { body: community.createSessionSchema, ok: { 201: adminJson } });
@@ -3372,7 +3372,7 @@ assistantOp('post', '/assistant/conversations/:id/typing', {
   ok: { 204: null },
 });
 assistantOp('put', '/assistant/push-token', {
-  summary: "Save this device's push token (apps with their own token, such as Mama Cares; never writes users.fcm_token)",
+  summary: "Save this device's push token (apps with their own token, such as BumpCare; never writes users.fcm_token)",
   role: 'user',
   body: z.object({ app: z.enum(['instant_doctor', 'mama_cares']), token: z.string().min(20).max(512), platform: z.enum(['android', 'ios', 'web']) }),
   errors: {},
@@ -3401,7 +3401,7 @@ assistantOp('post', '/assistant/offers/:key/respond', {
   params: z.object({ key: z.string() }),
   body: z.object({ app: z.enum(['instant_doctor', 'mama_cares']).optional(), event: z.enum(['accepted', 'declined']) }),
 });
-assistantOp('get', '/assistant/onboarding', { summary: 'The onboarding walk-through steps (Mama Cares)', role: 'user', query: assistantApp });
+assistantOp('get', '/assistant/onboarding', { summary: 'The onboarding walk-through steps (BumpCare)', role: 'user', query: assistantApp });
 assistantOp('get', '/assistant/navigation', {
   summary: 'Where a screen or feature is in the app',
   role: 'user',
@@ -3432,9 +3432,9 @@ assistantAdminOp('post', '/admin/assistant/test/send', 'Test tool: send one proa
   body: assistantTesttools.testSendSchema,
   ok: { 201: adminJson },
 });
-assistantAdminOp('post', '/admin/assistant/test/check-in', 'Test tool: send the Mama Cares check-in to one patient account now', {
+assistantAdminOp('post', '/admin/assistant/test/check-in', 'Test tool: send the BumpCare check-in to one patient account now', {
   description:
-    'Skips the timing rules (a day after joining, once only, quiet hours, once a week) so the team can see the check-in in the app. Needs the Mama Cares assistant switched on (409 `ASSISTANT_OFF` otherwise). Only when `ASSISTANT_TEST_TOOLS=true` and never against the live database (404 otherwise).',
+    'Skips the timing rules (a day after joining, once only, quiet hours, once a week) so the team can see the check-in in the app. Needs the BumpCare assistant switched on (409 `ASSISTANT_OFF` otherwise). Only when `ASSISTANT_TEST_TOOLS=true` and never against the live database (404 otherwise).',
   body: z.object({ email: z.string().email() }),
   ok: { 201: adminJson },
 });
@@ -3473,11 +3473,11 @@ export function buildOpenApiDocument(serverUrl: string) {
           'Uploads for every purpose: avatars, chat, lab results, doctor documents, blog and product images',
       },
       { name: 'Misc' },
-      { name: 'Maternal', description: 'Mama Cares: pregnancy profile, schedule, readings, alerts and booking (feature-flagged)' },
-      { name: 'Maternal admin', description: 'Mama Cares admin: patients, alerts queue, packages, content, waitlist, switches' },
+      { name: 'Maternal', description: 'BumpCare: pregnancy profile, schedule, readings, alerts and booking (feature-flagged)' },
+      { name: 'Maternal admin', description: 'BumpCare admin: patients, alerts queue, packages, content, waitlist, switches' },
       { name: 'Assistant', description: 'In-app assistant: help chat, survey, consent, offers and onboarding (feature-flagged)' },
       { name: 'Assistant admin', description: 'Assistant inbox and handoffs, feedback reports, help articles, outreach and sales dashboard' },
-      { name: 'Community', description: 'Mama Cares community: groups, posts, replies, polls, reports and doctor Q&A nights (feature-flagged). No messages between members.' },
+      { name: 'Community', description: 'BumpCare community: groups, posts, replies, polls, reports and doctor Q&A nights (feature-flagged). No messages between members.' },
       { name: 'Community admin', description: 'Moderation queue, appeals, groups, duty roster, doctor sessions, audit log and switches' },
       { name: 'System' },
     ],

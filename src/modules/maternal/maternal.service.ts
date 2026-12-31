@@ -420,7 +420,7 @@ async function notifyDoctor(alertIds: string[]) {
       .where(and(inArray(maternalAlerts.id, alertIds), eq(users.role, 'doctor')));
     for (const r of rows) {
       await sendPush([r.token], {
-        title: r.severity === 'urgent' ? 'Urgent: Mama Cares patient needs review' : 'Mama Cares patient needs review',
+        title: r.severity === 'urgent' ? 'Urgent: BumpCare patient needs review' : 'BumpCare patient needs review',
         body: r.message,
         data: { type: 'maternal_alert', alertId: r.id },
       });
@@ -882,7 +882,7 @@ export async function adminCreatePackage(input: z.infer<typeof schemas.maternalP
 export async function adminUpdatePackage(id: string, input: z.infer<typeof schemas.updateMaternalPackageSchema>) {
   const where = and(eq(appointmentPackages.id, id), eq(appointmentPackages.programme, MATERNAL_PROGRAMME));
   const [existing] = await db.select({ id: appointmentPackages.id }).from(appointmentPackages).where(where).limit(1);
-  if (!existing) throw notFound('Mama Cares package');
+  if (!existing) throw notFound('BumpCare package');
   const { durationMinutes, ...rest } = input;
   await db
     .update(appointmentPackages)
@@ -892,7 +892,7 @@ export async function adminUpdatePackage(id: string, input: z.infer<typeof schem
   return item;
 }
 
-/** Consultations booked with a Mama Cares package, with their payment state (for the admin money views). */
+/** Consultations booked with a BumpCare package, with their payment state (for the admin money views). */
 export async function adminListAppointments(query: z.infer<typeof schemas.adminListQuery>) {
   const doctor = alias(users, 'maternal_doctor');
   const where = eq(appointmentPackages.programme, MATERNAL_PROGRAMME);

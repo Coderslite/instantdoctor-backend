@@ -7,7 +7,7 @@ import { appSettings } from '../../db/schema/index.js';
 import { AppError } from '../../lib/errors.js';
 
 /**
- * Runtime switches for each Mama Cares surface, stored in the existing
+ * Runtime switches for each BumpCare surface, stored in the existing
  * `app_settings` table under its own key (no migration, and the public
  * GET /settings document is untouched). Admins flip them without a deploy.
  * MATERNAL_ENABLED=false in the environment overrides all of them.
@@ -15,13 +15,13 @@ import { AppError } from '../../lib/errors.js';
 export const MATERNAL_FLAGS_KEY = 'maternal_flags';
 
 export const maternalFlagsSchema = z.object({
-  /** Mama Cares app endpoints (pregnancy, vitals, alerts, booking). */
+  /** BumpCare app endpoints (pregnancy, vitals, alerts, booking). */
   app: z.boolean().default(false),
   /** Admin Maternal section endpoints. */
   admin: z.boolean().default(false),
-  /** Landing site Mama Cares page (read by the website). */
+  /** Landing site BumpCare page (read by the website). */
   landing: z.boolean().default(false),
-  /** Public Mama Cares waitlist sign-ups. */
+  /** Public BumpCare waitlist sign-ups. */
   waitlist: z.boolean().default(false),
   /**
    * Push assigned doctors when an alert is raised. Off until the doctor app is

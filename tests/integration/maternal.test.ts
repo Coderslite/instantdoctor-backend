@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
-// The kill-switch is read when the app loads: turn Mama Cares on for this file only.
+// The kill-switch is read when the app loads: turn BumpCare on for this file only.
 vi.hoisted(() => {
   process.env.MATERNAL_ENABLED = 'true';
 });
@@ -271,7 +271,7 @@ describe('maternal module', () => {
   describe('maternal call types', () => {
     beforeEach(() => allOn());
 
-    it('are admin-managed and hidden from Instant Doctor; booking is for Mama Cares Plus members only', async () => {
+    it('are admin-managed and hidden from Instant Doctor; booking is for BumpCare Plus members only', async () => {
       const idPackage = await createPackage({ name: 'GP', amountUsd: 10 });
       const admin = await adminToken();
 
@@ -296,7 +296,7 @@ describe('maternal module', () => {
       const adminIdList = await as(admin).get('/admin/appointment-packages');
       expect(adminIdList.body.items.map((p: { id: string }) => p.id)).toEqual([idPackage]);
 
-      // Mama Cares listing: same regional rules ($24 → 50% → ₦1,500/$ = ₦18,000).
+      // BumpCare listing: same regional rules ($24 → 50% → ₦1,500/$ = ₦18,000).
       const mcList = await as(patient.token).get('/maternal/packages');
       expect(mcList.body.items).toEqual([expect.objectContaining({ id: maternalPackage, price: { amount: 18_000, currency: 'NGN', amountUsd: 12 } })]);
 

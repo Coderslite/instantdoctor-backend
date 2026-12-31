@@ -27,7 +27,7 @@ import * as schemas from './maternal.schemas.js';
 import * as service from './maternal.service.js';
 
 /**
- * Mama Cares (maternal care), mounted at /maternal. A new prefix: no Instant
+ * BumpCare (maternal care), mounted at /maternal. A new prefix: no Instant
  * Doctor route is changed. Everything is off unless MATERNAL_ENABLED=true and
  * the matching runtime flag is on (see maternal.flags.ts).
  */
@@ -111,7 +111,7 @@ maternalRouter.get('/packages', ...patient, async (req, res) => {
   res.json({ items: await service.listMaternalPackages(currentUser(req).userId) });
 });
 
-// ─── Mama Cares Plus and talking to her doctor (0043) ──────────────────────
+// ─── BumpCare Plus and talking to her doctor (0043) ──────────────────────
 
 maternalRouter.get('/subscription', ...patient, async (req, res) => {
   res.json(await plan.getSubscription(currentUser(req).userId));
@@ -141,7 +141,7 @@ maternalRouter.get('/slots', ...patient, async (req, res) => {
 maternalRouter.get('/appointments', ...patient, async (req, res) => {
   res.json(await care.listCalls(currentUser(req).userId));
 });
-/** A call with her assigned doctor, included in Mama Cares Plus (no payment). Idempotency-Key as POST /appointments. */
+/** A call with her assigned doctor, included in BumpCare Plus (no payment). Idempotency-Key as POST /appointments. */
 maternalRouter.post('/appointments', ...patient, idempotent('maternal.appointments.create'), async (req, res) => {
   const { call, created } = await care.bookCall(
     currentUser(req).userId,

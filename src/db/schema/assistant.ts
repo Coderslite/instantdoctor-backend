@@ -314,7 +314,7 @@ export const PUSH_PLATFORMS = ['android', 'ios', 'web'] as const;
 
 /**
  * Push tokens for apps that must not share `users.fcm_token`, which stays the
- * Instant Doctor app's token. Mama Cares registers here, so its token never
+ * Instant Doctor app's token. BumpCare registers here, so its token never
  * takes over the live app's appointment, order and payment pushes. One row
  * per device token; a token moves to whoever signs in on that device.
  */

@@ -84,7 +84,7 @@ export const FILE_POLICIES = {
     contentTypes: WEB_IMAGES,
     maxBytes: 5 * MB,
     uploaders: ['admin'],
-    description: 'Picture for a Mama Cares community group',
+    description: 'Picture for a BumpCare community group',
   },
   product_image: {
     visibility: 'public',
@@ -105,14 +105,14 @@ export const FILE_POLICIES = {
     contentTypes: WEB_IMAGES,
     maxBytes: 8 * MB,
     uploaders: ['patient'],
-    description: 'Photo on a Mama Cares community post or reply',
+    description: 'Photo on a BumpCare community post or reply',
   },
   memory_photo: {
     visibility: 'private',
     contentTypes: PHOTOS,
     maxBytes: 12 * MB,
     uploaders: ['patient'],
-    description: 'Photo in a Mama Cares memory, seen only by the mother',
+    description: 'Photo in a BumpCare memory, seen only by the mother',
   },
 } as const satisfies Record<string, FilePolicy>;
 

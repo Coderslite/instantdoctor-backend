@@ -76,7 +76,7 @@ const MAMA_QUESTIONS: Array<[string, string]> = [
   ['what about after the baby is born', 'mc-after-birth'],
   ['is there postpartum support', 'mc-after-birth'],
   ['where is the newborn feeding log', 'mc-after-birth'],
-  ['What features does Mama Cares have?', 'mc-features-overview'],
+  ['What features does BumpCare have?', 'mc-features-overview'],
   ['How can I check my baby kick count', 'mc-kick-counter'],
   ['where is the contraction timer', 'mc-contraction-timer'],
   ['how do I book a call with my doctor', 'mc-book-call'],
@@ -84,7 +84,7 @@ const MAMA_QUESTIONS: Array<[string, string]> = [
   ['how do I change my due date', 'mc-due-date'],
   ['where is the hospital bag checklist', 'mc-birth-prep'],
   ['how do I add a blood pressure reading', 'mc-log-reading'],
-  ['how much is Mama Cares Plus', 'mc-subscription'],
+  ['how much is BumpCare Plus', 'mc-subscription'],
   ['how do I delete my account', 'mc-privacy'],
   ['how do I share my care summary', 'mc-care-summary'],
   ['how do I message my doctor', 'mc-message-doctor'],
@@ -118,7 +118,7 @@ const DOCTOR_QUESTIONS: Array<[string, string]> = [
 ];
 
 describe('product articles: search', () => {
-  it.each(MAMA_QUESTIONS)('Mama Cares: "%s" finds %s', async (question, slug) => {
+  it.each(MAMA_QUESTIONS)('BumpCare: "%s" finds %s', async (question, slug) => {
     await publishAll();
     expect(classify(question).intent, question).not.toMatch(/health|emergency/);
     const [top] = await searchKnowledge('mama_cares', question, 1);
@@ -140,7 +140,7 @@ describe('product articles: search', () => {
     for (const h of await searchKnowledge('instant_doctor', 'postnatal kick counter', 10)) expect(h.article.scope).not.toBe('mama_cares');
   });
 
-  it('answers the postnatal question in Mama Cares from the article, with no model call', async () => {
+  it('answers the postnatal question in BumpCare from the article, with no model call', async () => {
     await publishAll();
     const user = await createUser();
     const res = await api()

@@ -1,7 +1,7 @@
 import type { KnowledgeScope } from '../../db/schema/index.js';
 
 /**
- * The product's help articles: how to use each part of Mama Cares and the
+ * The product's help articles: how to use each part of BumpCare and the
  * Instant Doctor patient app, written from the apps' own screens and labels.
  * App how-to only: no health advice, no prices. Seeded as drafts by
  * scripts/seed-assistant-articles.ts; a person reviews each before it is
@@ -30,24 +30,24 @@ const doc = (slug: string, title: string, body: string, keywords: string[]): Pro
   keywords,
 });
 
-// ─── Mama Cares ──────────────────────────────────────────────────────────────
+// ─── BumpCare ──────────────────────────────────────────────────────────────
 
 const MAMA_CARES: ProductArticle[] = [
   mama(
     'features-overview',
-    'Mama Cares features at a glance',
-    `Mama Cares has four tabs at the bottom of the screen:
+    'BumpCare features at a glance',
+    `BumpCare has four tabs at the bottom of the screen:
 • Today: your week, what to do today, your next visit, tips and articles.
 • Pregnancy: your checkups and to-dos week by week, birth preparation and the After birth section.
 • Doctor: message your own obstetrician and book video or voice calls.
 • Health: your readings, symptoms, medicines, documents, the baby kick counter and the contraction timer.
 The red Help button at the top of every tab is for urgent help. The App help button next to it opens this chat. Your profile and settings open from your photo on the Today tab.`,
-    ['features', 'what can the app do', 'what does the app have', 'what is in the app', 'tabs', 'overview', 'everything', 'menu', 'sections', 'services', 'offer', 'mama cares'],
+    ['features', 'what can the app do', 'what does the app have', 'what is in the app', 'tabs', 'overview', 'everything', 'menu', 'sections', 'services', 'offer', 'bumpcare', 'bump care'],
   ),
   mama(
     'after-birth',
     'After birth: postpartum and newborn care',
-    `Yes. Mama Cares has an After birth section for you and your newborn. To open it, tap the Pregnancy tab, then the "After birth" tile (next to Birth prep).
+    `Yes. BumpCare has an After birth section for you and your newborn. To open it, tap the Pregnancy tab, then the "After birth" tile (next to Birth prep).
 It shows what unlocks after delivery, with the same care team:
 • Maternal recovery: daily recovery check-ins and your 1- and 6-week postnatal check reminders.
 • Breastfeeding support: latch guides, feeding positions and video support from lactation specialists.
@@ -74,7 +74,7 @@ Pull down to refresh. The bell at the top opens your notifications.`,
   mama(
     'weekly-guide',
     'Your weekly pregnancy guide',
-    `Every week Mama Cares gives you a new guide. On the Today tab, tap your week card ("Open this week's guide").
+    `Every week BumpCare gives you a new guide. On the Today tab, tap your week card ("Open this week's guide").
 The Weekly guide shows your baby this week (size, length and weight), what this week means for you, and a link to read the full guide for that week. A new guide comes every week, on Today.
 Articles to read this week are further down on Today. Tap one to read it.`,
     ['weekly guide', 'week by week', 'baby this week', 'baby size', 'baby growth', 'how big is my baby', 'week guide', 'articles', 'read', 'this week', 'what week am i'],
@@ -115,7 +115,7 @@ Tap "Share birth plan" to send it to your clinic.`,
   mama(
     'doctor-tab',
     'Your doctor and the Doctor tab',
-    `Tap the Doctor tab to reach your own obstetrician from home. Mama Cares gives you a doctor automatically; you do not need to choose one. If you do not see one yet, it says we are matching you with a doctor.
+    `Tap the Doctor tab to reach your own obstetrician from home. BumpCare gives you a doctor automatically; you do not need to choose one. If you do not see one yet, it says we are matching you with a doctor.
 On the Doctor tab you can:
 • Message your doctor: ask a question or send a result.
 • Book a call: video or voice.
@@ -137,7 +137,7 @@ Files you share appear later in Health, under Documents. Chat is not for emergen
   mama(
     'book-call',
     'Book a video or voice call',
-    `Tap the Doctor tab, then "Book a call". Choose video or voice, pick a day and a free time, add a note for your doctor if you like, and tap "Book my call". Calls are included in Mama Cares Plus.
+    `Tap the Doctor tab, then "Book a call". Choose video or voice, pick a day and a free time, add a note for your doctor if you like, and tap "Book my call". Calls are included in BumpCare Plus.
 You can add the call to your calendar from the confirmation screen. Your next call shows on the Doctor tab and on Today.
 If no times are free this week, message your doctor to arrange one.`,
     ['book', 'booking', 'book a call', 'appointment', 'consultation', 'video call', 'voice call', 'schedule', 'free times', 'available times', 'add to calendar', 'video consultation'],
@@ -154,7 +154,7 @@ A call that starts within the hour can no longer be moved. If something has chan
     'Joining a video or voice call',
     `When it is time, your doctor calls you in the app. You will see "Video call from your doctor" or "Voice call from your doctor"; tap to answer.
 During the call you can turn the camera on or off, switch camera, mute, and switch to the earpiece.
-If the call will not connect or your camera or microphone do not start, allow Mama Cares to use the camera and microphone in your phone settings, check your internet connection, and try again. If it still fails, message your doctor or ask App help to reach a person.`,
+If the call will not connect or your camera or microphone do not start, allow BumpCare to use the camera and microphone in your phone settings, check your internet connection, and try again. If it still fails, message your doctor or ask App help to reach a person.`,
     ['join call', 'answer call', 'video', 'camera', 'microphone', 'mic', 'sound', 'cannot hear', 'call not connecting', 'connection lost', 'earpiece', 'permissions', 'call failed'],
   ),
   mama(
@@ -303,20 +303,20 @@ To remove only your App help chats, open App help and choose "Delete my help cha
   ),
   mama(
     'subscription',
-    'Mama Cares Plus and the free week',
+    'BumpCare Plus and the free week',
     `Help, your weekly guide, logging, the kick counter, the contraction timer and the red Help button are always free.
-Mama Cares Plus adds messaging and video and voice calls with your own doctor, who follows your readings. You can start with a free week ("Start my free week").
+BumpCare Plus adds messaging and video and voice calls with your own doctor, who follows your readings. You can start with a free week ("Start my free week").
 To see or manage your plan, open your profile and look under "Your plan": you can keep your plan or tap "Cancel plan". Plus is paid securely by card, renews each month and can be cancelled any time. The current price is shown in the app before you pay.`,
-    ['plus', 'mama cares plus', 'subscription', 'subscribe', 'plan', 'free trial', 'trial', 'free week', 'price', 'cost', 'how much', 'pay', 'payment', 'cancel plan', 'renew', 'is it free', 'membership'],
+    ['plus', 'bumpcare plus', 'bump care plus', 'subscription', 'subscribe', 'plan', 'free trial', 'trial', 'free week', 'price', 'cost', 'how much', 'pay', 'payment', 'cancel plan', 'renew', 'is it free', 'membership'],
   ),
   mama(
     'getting-started',
-    'Getting started guide and How Mama Cares works',
+    'Getting started guide and How BumpCare works',
     `New here? Open your profile, then "Help and guidance":
 • "Getting started guide": six short steps, one after another, such as logging your first reading, meeting your doctor and knowing the warning signs.
-• "How Mama Cares works": what each tab is for.
+• "How BumpCare works": what each tab is for.
 You can close the guide and find it again in your profile any time.`,
-    ['getting started', 'guide', 'tutorial', 'how it works', 'how mama cares works', 'new user', 'start here', 'onboarding', 'walkthrough', 'how to use'],
+    ['getting started', 'guide', 'tutorial', 'how it works', 'how bumpcare works', 'how bump care works', 'new user', 'start here', 'onboarding', 'walkthrough', 'how to use'],
   ),
   mama(
     'sign-in',
@@ -324,15 +324,15 @@ You can close the guide and find it again in your profile any time.`,
     `Create an account with your email (we send a 5-digit code to confirm it), or continue with Google or Apple. Then set up your pregnancy: your due date or current week, any previous pregnancies, your care facility and an emergency contact.
 Forgot your password? On the sign-in screen tap "Forgot password?", enter your email, then the code we send and a new password of 8 or more characters.
 Did not get the code? Check your spam folder or tap "Send a new code".
-Mama Cares is for patients: doctor and staff accounts cannot sign in here.`,
+BumpCare is for patients: doctor and staff accounts cannot sign in here.`,
     ['sign in', 'login', 'log in', 'sign up', 'create account', 'register', 'password', 'forgot password', 'reset password', 'code', 'otp', 'verification', 'google', 'apple', 'email'],
   ),
   mama(
     'app-help',
     'App help (this assistant) and reaching a person',
-    `App help is an automated assistant for questions about using Mama Cares. Tap the App help button at the top of any tab, or open your profile, then "App help".
+    `App help is an automated assistant for questions about using BumpCare. Tap the App help button at the top of any tab, or open your profile, then "App help".
 It cannot answer health questions; for those, message your doctor or tap the red Help button.
-Want a person from the Mama Cares team? Ask App help to "talk to a person" and a team member joins the chat. Something hard to use? Choose "Tell us what's hard" to send feedback.`,
+Want a person from the BumpCare team? Ask App help to "talk to a person" and a team member joins the chat. Something hard to use? Choose "Tell us what's hard" to send feedback.`,
     ['app help', 'assistant', 'chatbot', 'bot', 'support', 'contact support', 'human', 'person', 'customer care', 'feedback', 'report a problem', 'complaint', 'team'],
   ),
   mama(
@@ -343,8 +343,8 @@ Want a person from the Mama Cares team? Ask App help to "talk to a person" and a
   ),
   mama(
     'by-instant-doctor',
-    'Mama Cares and Instant Doctor',
-    `Mama Cares is made by Instant Doctor. Your obstetrician comes from the Instant Doctor network of licensed doctors. Mama Cares is a separate app made for pregnancy and after birth; your clinic visits stay the same.`,
+    'BumpCare and Instant Doctor',
+    `BumpCare is made by Instant Doctor. Your obstetrician comes from the Instant Doctor network of licensed doctors. BumpCare is a separate app made for pregnancy and after birth; your clinic visits stay the same.`,
     ['instant doctor', 'who made', 'company', 'about', 'who are you', 'licensed doctors', 'network'],
   ),
 ];
@@ -583,7 +583,7 @@ If you do not get them, allow notifications for Instant Doctor in your phone set
     'about',
     'About Instant Doctor',
     `Instant Doctor is a telehealth platform that connects patients with licensed doctors. Open Profile, then "About Instant Doctor" for the app version and what you can do. "Rate Instant Doctor" in Profile takes you to the app store.`,
-    ['about', 'who are you', 'company', 'version', 'rate app', 'review app', 'telehealth', 'licensed', 'mama cares'],
+    ['about', 'who are you', 'company', 'version', 'rate app', 'review app', 'telehealth', 'licensed', 'bumpcare', 'bump care'],
   ),
 ];
 

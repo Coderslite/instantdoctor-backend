@@ -11,7 +11,7 @@ import { onDutyNow } from './community.flags.js';
 
 /**
  * Tells members and moderators what happened. Members get a notice in the
- * community and a push to their Mama Cares app only: rows in the shared
+ * community and a push to their BumpCare app only: rows in the shared
  * `notifications` table would also show in the live Instant Doctor app.
  * Best effort and in the background, after the change is saved. Push text
  * never quotes a post: it can appear on a locked phone.

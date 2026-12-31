@@ -1,4 +1,4 @@
-# Sync mapping: Mama Cares, admin and landing site against the Instant Doctor backend
+# Sync mapping: BumpCare, admin and landing site against the Instant Doctor backend
 
 Phase 0 audit, 2026-12-17. **Phase 1 (backend) is done in the working tree; see `CHANGES.md` for what was built and every shared-file touch.** The tables below describe the code as it was before Phase 1. Results of the existing checks are in `docs/BASELINE.md`.
 
@@ -8,7 +8,7 @@ undocumented, or if a documented one no longer exists. That spec is the authorit
 names the shapes that matter for this project and does not copy the whole spec.
 
 Client legend: **P** = live patient app · **D** = doctor app (live, not in these repos) · **A** = admin ·
-**W** = landing site · **HP** = HMO portal client · **PP** = pharmacy portal client · **MC** = Mama Cares (not yet wired).
+**W** = landing site · **HP** = HMO portal client · **PP** = pharmacy portal client · **MC** = BumpCare (not yet wired).
 HP and PP are clients that are not in the five repos either; their routes stay frozen.
 
 ---
@@ -123,7 +123,7 @@ These existing columns are **MySQL ENUMs**. Adding a value is an `ALTER TABLE �
 
 | Column | Values | Why maternal work would want to extend it |
 | --- | --- | --- |
-| `payments.purpose` | appointment, order_checkout, lab_result, wallet_topup, family_subscription | A Mama Cares subscription payment |
+| `payments.purpose` | appointment, order_checkout, lab_result, wallet_topup, family_subscription | A BumpCare subscription payment |
 | `notifications.type` | chat, transaction, appointment, medication, call, lab_result | A maternal alert notification. Old app versions may not parse an unknown type. |
 | `care_plans.kind` | hypertension, diabetes, general | A "pregnancy" plan, if vitals reuse `vital_readings` |
 | `download_clicks.store` | android, ios | (not needed; see §7) |
@@ -149,17 +149,17 @@ These existing columns are **MySQL ENUMs**. Adding a value is an `ALTER TABLE �
 `GET /users/tags/:tag/availability` · `PUT /users/me/{fcm-token,presence}` · `POST /users/me/referral-program` · `GET,POST,DELETE /users/me/saved-locations` · `GET /video-call/credentials` · `POST /waitlist` · `GET /waitlist/status`.
 
 Socket: emits `appointment:join`, `appointment:leave`, `call:*`; listens to `appointment:updated`, `message:new`, `message:updated`, `messages:read`, `notification:new`, `payment:updated`, `call:*`.
-Patient app network deps to reuse in Mama Cares (resolved versions): `dio 5.11.1` (`^5.9.0`), `socket_io_client 3.1.6` (`^3.1.2`), `flutter_secure_storage 9.2.4` (`^9.2.4`). The patient app's `lib/core/network/{api_client,api_exception,idempotency}.dart` and `lib/core/realtime/realtime_client.dart` are the reference implementations.
+Patient app network deps to reuse in BumpCare (resolved versions): `dio 5.11.1` (`^5.9.0`), `socket_io_client 3.1.6` (`^3.1.2`), `flutter_secure_storage 9.2.4` (`^9.2.4`). The patient app's `lib/core/network/{api_client,api_exception,idempotency}.dart` and `lib/core/realtime/realtime_client.dart` are the reference implementations.
 
 ---
 
-## 5. Mama Cares feature → endpoint(s) → gap
+## 5. BumpCare feature → endpoint(s) → gap
 
-Mama Cares today is a UI prototype: Riverpod, no network dependencies, every repository is a mock (`lib/core/mock/mock_clock.dart`, `mock_latency.dart`). Its features **do not match the brief's list.** It has no `chat`, `video`, `payments`, `family` or `doctors` folders. Chat and booking live in `care_team`, and payments sit inside `subscription`.
+BumpCare today is a UI prototype: Riverpod, no network dependencies, every repository is a mock (`lib/core/mock/mock_clock.dart`, `mock_latency.dart`). Its features **do not match the brief's list.** It has no `chat`, `video`, `payments`, `family` or `doctors` folders. Chat and booking live in `care_team`, and payments sit inside `subscription`.
 
 | Feature: repository interface (methods) | Mock impl / datasource | Screens using it | Backend endpoint(s) | Gap |
 | --- | --- | --- | --- | --- |
-| **auth**: `AuthRepository` (`signIn`, `continueWithProvider`, `signOut`); `session_provider.dart` `SessionNotifier` | `mock_auth_repository.dart` / none | `sign_in_screen`, `onboarding_screen`, `splash_screen`, `setup_wizard_screen`, `profile_screen`, `app_gate` | `/auth/login, register, register/verify, register/resend, google, apple, refresh, logout, password/*` | No sign-up or OTP-verify method in the interface; it has to be added. **Decision D4:** Mama Cares accounts share the `users` table, so they can also sign in to Instant Doctor, and the emails say "Instant Doctor". |
+| **auth**: `AuthRepository` (`signIn`, `continueWithProvider`, `signOut`); `session_provider.dart` `SessionNotifier` | `mock_auth_repository.dart` / none | `sign_in_screen`, `onboarding_screen`, `splash_screen`, `setup_wizard_screen`, `profile_screen`, `app_gate` | `/auth/login, register, register/verify, register/resend, google, apple, refresh, logout, password/*` | No sign-up or OTP-verify method in the interface; it has to be added. **Decision D4:** BumpCare accounts share the `users` table, so they can also sign in to Instant Doctor, and the emails say "Instant Doctor". |
 | **profile**: `ProfileRepository` (`getProfile`, `saveProfile`, `getFacilities`) | `mock_profile_repository.dart` / `profile_mock_datasource.dart` | `profile_screen`, `profile_detail_screens`, `setup_wizard_screen`, `home_screen`, `baby_week_screen`, `care_plan_screen`, `postpartum_preview_screen`, `contraction_timer_screen`, `urgent_care_screen` | `GET/PATCH /users/me` (name, phone, country, DOB, blood group…) | `MotherProfile` pregnancy fields (due date, LMP, gestation, parity) → **new maternal pregnancy profile**. `getFacilities` (care facilities) → **no backend**. |
 | **care_team**: `CareTeamRepository` (`getObstetricians`, `getConversations`, `getMessages`, `send`, `awaitReply`, `getSlots`, `matchObstetrician`) | `mock_care_team_repository.dart` / `care_team_mock_datasource.dart` | `care_team_screen`, `chat_screen`, `booking_screen`, `booking_confirmation_screen`, `red_flag_assessment_screen`, `urgent_care_screen`, `manage_subscription_screen`, `profile_screen` (`myDoctorProvider`) | `GET /doctors`, `GET /doctors/:id`, `GET /appointments/:id/messages`, `POST …/messages`, socket `message:new` | `getObstetricians`: `GET /doctors` has no specialty filter, so it has to filter client-side on free-text `specialization`, or use a new maternal endpoint. `getSlots`: **no slot-availability endpoint** (the server checks `working_hours` only at booking). `matchObstetrician`: only `GET /doctors/least-busy` (any specialty). Conversations: backend chat is **per appointment**, with no standing doctor conversation. `awaitReply` is mock-only. "My doctor" (continuity) has **no backend concept**. |
 | **appointments**: `AppointmentsRepository` (`getAppointments`, `book`, `reschedule`, `cancel`, `addToCalendar`) | `mock_appointments_repository.dart` / `appointments_mock_datasource.dart` | `appointment_detail_screen`, `booking_screen`, `booking_confirmation_screen` | `GET /appointments/packages`, `POST /appointments` (+ Idempotency-Key), `GET /appointments`, `GET /appointments/:id`, `DELETE /appointments/:id`, then `POST /payments` + `/verify` | **No reschedule endpoint.** Mock data mixes doctor consultations with external clinic visits (ANC visits, scans, GTT, "Your clinic"). Those are antenatal schedule items → **new maternal antenatal schedule**, not appointments. `addToCalendar` is device-local. |
@@ -169,11 +169,11 @@ Mama Cares today is a UI prototype: Riverpod, no network dependencies, every rep
 | **birth_prep**: `BirthPrepRepository` (`getPlan`, `setItem`) | `mock_birth_prep_repository.dart` / `birth_prep_mock_datasource.dart` | `birth_prep_screen`, `care_plan_screen` | none | **No backend.** Could stay device-local in v1, or go into a maternal checklist table. |
 | **tools**: `ToolsRepository` (`kickHistory`, `saveKickSession`); contraction timer has no repository | `mock_tools_repository.dart` / none | `kick_counter_screen`, `contraction_timer_screen` | none | Fetal movement counts → **new maternal fetal-movement table** (brief Phase 1). Contraction timer stays local. |
 | **safety**: `SafetyRepository` (`redFlags`, `alertCareTeam`) | `mock_safety_repository.dart` / none | `red_flag_assessment_screen`, `urgent_care_screen` | none | Red-flag list is clinical content (**pending sign-off**). `alertCareTeam` → **new maternal alert endpoint**; needs D5 (who receives it) and the launch-requirement answers. |
-| **subscription**: `SubscriptionRepository` (`features`, `paymentMethods`, `current`, `startTrial`, `cancel`, `assignDoctor`, `endNow`, `resume`) | `mock_subscription_repository.dart` / none | `subscription_screen`, `paywall_screen`, `plus_welcome_screen`, `manage_subscription_screen` | Only Family Care: `GET /subscriptions/family`, `POST /subscriptions/family/trial`, `POST /payments {purpose: family_subscription}` | **No Mama Cares plan, price, trial, cancel or resume, and no assigned doctor in the backend.** A new payment purpose collides with the ENUM (see §3) and with rule 5 (fulfilment lives in `modules/payments`). → **Decision D1.** |
+| **subscription**: `SubscriptionRepository` (`features`, `paymentMethods`, `current`, `startTrial`, `cancel`, `assignDoctor`, `endNow`, `resume`) | `mock_subscription_repository.dart` / none | `subscription_screen`, `paywall_screen`, `plus_welcome_screen`, `manage_subscription_screen` | Only Family Care: `GET /subscriptions/family`, `POST /subscriptions/family/trial`, `POST /payments {purpose: family_subscription}` | **No BumpCare plan, price, trial, cancel or resume, and no assigned doctor in the backend.** A new payment purpose collides with the ENUM (see §3) and with rule 5 (fulfilment lives in `modules/payments`). → **Decision D1.** |
 | **postpartum** (no repository; `postpartum_providers.dart`) | none | `postpartum_preview_screen` | none | Postpartum profile and 1-week / 6-week checks → **new maternal endpoints** (brief Phase 1). |
 | **onboarding** (no repository; `setup_wizard_provider.dart`) | none | `onboarding_screen`, `setup_wizard_screen`, `splash_screen` | `/auth/register*`, `PATCH /users/me`, maternal profile | Writes the pregnancy profile → maternal endpoint. |
 
-**Clinical values already hard-coded in Mama Cares** (all go to one config file marked `PENDING CLINICAL SIGN-OFF` in Phase 2):
+**Clinical values already hard-coded in BumpCare** (all go to one config file marked `PENDING CLINICAL SIGN-OFF` in Phase 2):
 - `lib/features/records/domain/entities/vital_reading.dart:46-56`: BP high ≥140/≥90, watch ≥130/≥85; glucose high >7.8, fasting watch >5.1 mmol/L.
 - `lib/features/records/presentation/widgets/vitals_section.dart:98,153`: chart lines "140 alert" and "5.1 fasting".
 - `lib/features/tools/presentation/screens/kick_counter_screen.dart`: "time to 10 movements" framing.
@@ -196,16 +196,16 @@ Notes: `lib/admin-api.ts` is a **generic** wrapper (`adminRequest(path)`, `uploa
 | `/patients/family-care[/id]` | `family-care` | `/admin/family-care[/:id]` | none |
 | `/doctors`, `/doctors/[id]` | `directory-page`, `doctor-profile` | `/admin/doctors?search=`, `/admin/doctors/:id`, `/password-reset`, `/admin/users/:id/status` | Ob/Gyn filter: `search=` already matches `specialization` by `LIKE`. A dedicated filter would need a new optional `specialization` query param (additive) and a decision on free-text values (**D7**). |
 | `/doctors/applications[/id]` | `doctor-applications` | `/admin/doctor-applications…` | none |
-| `/finance`, `/finance/revenue`, `/finance/payouts`, `/finance/doctor-payouts` | `revenue-page`, `payouts`, `doctor-payouts` | `/admin/revenue`, `/admin/payouts/*`, `/admin/doctor-payouts/*`, ledger adjustments | **Do not touch.** Mama Cares money views go on new, separate pages. |
+| `/finance`, `/finance/revenue`, `/finance/payouts`, `/finance/doctor-payouts` | `revenue-page`, `payouts`, `doctor-payouts` | `/admin/revenue`, `/admin/payouts/*`, `/admin/doctor-payouts/*`, ledger adjustments | **Do not touch.** BumpCare money views go on new, separate pages. |
 | `/hmos…` (5 pages) | HMO components | `/admin/hmos/*`, `/admin/hmo-applications/*`, `/admin/hmo-link-requests/*` | none |
 | `/lab-results[/id]` | `lab-result-profile` | `/admin/lab-results/*` | none |
 | `/pharmacy…` (6 pages) | pharmacy components | `/admin/pharmacies/*`, `/admin/orders/*`, `/admin/product-categories/*`, `/admin/pharmacy-applications/*` | none |
 | `/blog…` (6 pages) | blog components | `/admin/blog/{posts,categories,authors,analytics,uploads}` | Maternal categories can be created here today; **no backend change needed**. |
 | `/mail…`, `/notifications` | mail components | `/admin/mail/*`, `/admin/patients/:id/push` | none |
-| `/downloads` | `downloads-page` | `/admin/download-clicks`, `/admin/download-clicks/report` | Mama Cares clicks can be split out by `page`, with no schema change (§7). |
+| `/downloads` | `downloads-page` | `/admin/download-clicks`, `/admin/download-clicks/report` | BumpCare clicks can be split out by `page`, with no schema change (§7). |
 | `/settings`, `/settings/fees`, `/settings/appointment-pricing`, `/settings/team`, `/account` | `fees-page`, `appointment-pricing`, `team-page` | `/admin/commercial-fees`, `/admin/appointment-packages`, `/admin/team/*`, `/admin/me[/password]` | **No admin endpoint edits `app_settings`**, so a feature-flag toggle needs a new endpoint (D6). |
 | *(new)* Maternal patients, alerts queue, content | (none) | none | **All new**: `/admin/maternal/*` endpoints plus a new `maternal` admin area in `src/lib/admin-access.ts` and its mirror in admin `lib/admin-access.ts` (both shared; additive key). Which staff roles see it: **D8**. |
-| *(new)* Mama Cares subscriptions and payments | (none) | none | Blocked on D1. |
+| *(new)* BumpCare subscriptions and payments | (none) | none | Blocked on D1. |
 
 ---
 
@@ -216,7 +216,7 @@ Notes: `lib/admin-api.ts` is a **generic** wrapper (`adminRequest(path)`, `uploa
 | `(site)/blog`, `/blog/[slug]`, `/blog/page/[page]`, `/blog/category|tag|author/[slug]`, `/blog/feed`, `app/blog-details` (legacy redirect) | `GET /blog/posts`, `/blog/posts/:slug`, `/blog/categories[/:slug]`, `/blog/authors/:slug`, `/blog/tags`, `/blog/sitemap`; beacons `POST /blog/posts/:slug/view`, `/blog/views/engagement`; `proxy.ts` blog route check | Owned by backend ✅. Maternal articles = new category in admin; existing URLs unchanged. |
 | `app/api/revalidate` | Called by backend (`WEBSITE_REVALIDATE_SECRET`) | ✅ |
 | `app/care/[token]` | `GET /care-summaries/:token` | ✅ owned by backend |
-| `(landing)/app`, download badges (`components/download-tracker.tsx`) | `POST /download-clicks` beacon | ✅. **Mama Cares source without schema change:** send `page: "/mama-cares"` (or a utm). A new `app` column is possible but not needed (**D9**). |
+| `(landing)/app`, download badges (`components/download-tracker.tsx`) | `POST /download-clicks` beacon | ✅. **BumpCare source without schema change:** send `page: "/mama-cares"` (or a utm). A new `app` column is possible but not needed (**D9**). |
 | `app/api/track-click` | Forwards the old form-encoded beacon (cached old `/app` pages) to `POST /download-clicks` | ✅ keep as is |
 | `app/review`, `app/review/export` (Basic Auth via `proxy.ts`) | **Own DB:** `lib/db.ts` (mysql2 pool from the site's `DATABASE_URL`) + `lib/campaigns.ts` reads the legacy `campaigns` table | **Duplicate store.** The backend already imported these clicks (`scripts/import-campaign-clicks.ts`, `download_clicks.legacy_id`), and the admin "App downloads" page shows them. **Proposal (not done):** confirm counts match, then retire `/review` and `lib/db.ts` + `lib/campaigns.ts`, and drop the site's `DATABASE_URL`. Needs owner approval. |
 | `(site)/contact`, `support` (`submitContact`), newsletter (`subscribeNewsletter`), `delete-user` (`requestAccountDeletion`) | `app/actions.ts` → **email via Resend** (`lib/email.ts`) or a `mailto:` fallback; **not stored in the backend** | Not a DB, but the newsletter list and deletion requests exist **only in an inbox**. Proposal: backend endpoints for newsletter or waitlist and deletion requests. Rule 6: do not change the existing forms. |
@@ -224,8 +224,8 @@ Notes: `lib/admin-api.ts` is a **generic** wrapper (`adminRequest(path)`, `uploa
 | `(site)/become-a-provider` | `POST /doctor-applications/documents`, `POST /doctor-applications` | ✅ |
 | `(site)/reset-password` | `POST /auth/password/reset` | ✅ |
 | `(site)/family-care`, `health-log`, `about`, `privacy`, `terms-and-conditions`, `redirect`, home | Static copy; `lib/site.ts` store links (`com.instantdoctor.app`, App Store `id6753775573`) | Family Care FAQ does **not** hard-code a price ✅ |
-| *(new)* Mama Cares page | needs a public plans endpoint | **Gap:** no public plan or price endpoint exists (Family Care price is only behind auth). Blocked on D1. |
-| *(new)* Mama Cares waitlist | none | **Gap:** the backend waitlist is authenticated and pharmacy-only (`user_id`, `latitude`, `longitude` NOT NULL). → new public endpoint plus new table, e.g. `marketing_waitlist`. |
+| *(new)* BumpCare page | needs a public plans endpoint | **Gap:** no public plan or price endpoint exists (Family Care price is only behind auth). Blocked on D1. |
+| *(new)* BumpCare waitlist | none | **Gap:** the backend waitlist is authenticated and pharmacy-only (`user_id`, `latitude`, `longitude` NOT NULL). → new public endpoint plus new table, e.g. `marketing_waitlist`. |
 
 ---
 
@@ -249,18 +249,18 @@ Notes: `lib/admin-api.ts` is a **generic** wrapper (`adminRequest(path)`, `uploa
 
 | # | Question | Recommendation |
 | --- | --- | --- |
-| **D1 — DECIDED 2026-12-17** | Owner: **maternal appointments are priced separately and managed by the admin.** Bookings and payments reuse the existing booking pipeline and the `appointment` payment purpose (no ENUM change, no change to webhooks or payouts). The pricing model is still open (see the open question). The Mama Cares subscription is not in scope for now. | |
-| D1 (original) | Mama Cares paid plan: a new `payments.purpose` value means `ALTER … MODIFY` of an ENUM, which breaks rule 2, and a fulfilment branch inside `modules/payments`, which rule 5 forbids. | For v1, book doctors through the **existing** `appointment` purpose, which already meets the acceptance criterion. Defer the Mama Cares subscription until you approve one reviewed ENUM append plus a fulfilment branch added next to (not inside) existing ones. Is a subscription required for v1? |
+| **D1 — DECIDED 2026-12-17** | Owner: **maternal appointments are priced separately and managed by the admin.** Bookings and payments reuse the existing booking pipeline and the `appointment` payment purpose (no ENUM change, no change to webhooks or payouts). The pricing model is still open (see the open question). The BumpCare subscription is not in scope for now. | |
+| D1 (original) | BumpCare paid plan: a new `payments.purpose` value means `ALTER … MODIFY` of an ENUM, which breaks rule 2, and a fulfilment branch inside `modules/payments`, which rule 5 forbids. | For v1, book doctors through the **existing** `appointment` purpose, which already meets the acceptance criterion. Defer the BumpCare subscription until you approve one reviewed ENUM append plus a fulfilment branch added next to (not inside) existing ones. Is a subscription required for v1? |
 | **D2** | Maternal alert notifications: a new `notifications.type` is an ENUM change, and old patient and doctor app versions may not parse an unknown type. | Keep alerts in a new `maternal_alerts` table. Notify by push and email only, not as a `notifications` row. |
 | **D3** | Maternal vitals: reusing `vital_readings` needs a `care_plans` row (kind ENUM) and would show up in the Instant Doctor app's care plans and **the public care-summary share link**. | Use a new `maternal_vitals` table (BP, weight, glucose, fetal movements), separate from `vital_readings`. |
-| **D4** | Accounts: Mama Cares sign-up creates normal `users` rows, so the same login works in Instant Doctor, and verification and welcome emails say "Instant Doctor". Acceptable? | Accept a shared account in v1. Add an optional `X-Client-App` header (ignored by old code) so Mama Cares-branded emails can come later. |
+| **D4** | Accounts: BumpCare sign-up creates normal `users` rows, so the same login works in Instant Doctor, and verification and welcome emails say "Instant Doctor". Acceptable? | Accept a shared account in v1. Add an optional `X-Client-App` header (ignored by old code) so BumpCare-branded emails can come later. |
 | **D5** | "Assigned doctor": the backend has no standing patient–doctor assignment, and **the doctor app is not in these repos**, so "an urgent flag on the assigned doctor's view" cannot be shown in the doctor app. | Admin assigns a doctor in the Maternal section. The doctor gets push and email for urgent alerts. Doctor-app UI is out of scope unless you add that repo. |
 | **D6** | Feature-flag mechanism | A new `app_settings` row `feature_flags` (no migration; the table already exists), read by a new public `GET /maternal/config` and editable via a new admin endpoint. Plus an env kill-switch `MATERNAL_ENABLED` (default `false`) for the backend. |
 | **D7** | Ob/Gyn filter: `specialization` is free text | Additive optional `?specialization=` on `GET /admin/doctors` that matches a small synonym list (obstetric, gynae, gyne, O&G, OB/GYN). Default unchanged. Confirm the terms. |
 | **D8** | Which admin staff roles can see and manage the Maternal section and alert queue? | `admin` manage, `clinical` manage, `operations` view, `support` view. Never `marketer` (patient medical data). |
-| **D9** | Mama Cares download source | Use `page` or utm; no schema change. |
+| **D9** | BumpCare download source | Use `page` or utm; no schema change. |
 | **D10 — DECIDED 2026-12-17** | Owner: **no staging for now; everything is run and tested locally first** (local MAMP MySQL, `instant_doctor` and `instant_doctor_test`). Reminder: nothing is committed or pushed by this work, and pushing backend `main` applies migrations to production. | |
 | D10 (original) | No staging environment, and **every push to backend `main` runs migrations on production**, with no tests in CI. | Before any maternal migration ships: create staging (separate DB, separate EC2 or compose project), or at least make the migration step manual for this release. Also add `npm test` to the CI `check` job. |
 | **D11** | Approve retiring the site's `/review` dashboard and its own DB access (§7) once counts are verified? | Yes, after verification, in a later release. |
-| **D12** | Mama Cares features with no backend at all (symptoms, birth-prep checklist, baby-week content, daily tips, care facilities, slots, reschedule, standing conversations): build now, keep device-local, or cut from v1? | v1: symptoms and fetal movements to the backend; birth-prep device-local; content through the blog (maternal category); slots, reschedule and standing chat cut. Use existing booking and per-appointment chat. |
+| **D12** | BumpCare features with no backend at all (symptoms, birth-prep checklist, baby-week content, daily tips, care facilities, slots, reschedule, standing conversations): build now, keep device-local, or cut from v1? | v1: symptoms and fetal movements to the backend; birth-prep device-local; content through the blog (maternal category); slots, reschedule and standing chat cut. Use existing booking and per-appointment chat. |
 | **D13** | Data export and account deletion endpoints do not exist (the site's deletion form only sends an email). Needed for the Phase 5 privacy screen. | Add `POST /users/me/deletion-request` and `GET /users/me/export` as new endpoints in a later phase, or list them as gaps. |

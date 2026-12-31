@@ -76,17 +76,17 @@ describe('assistant test tool', () => {
     expect((await sendTest({ email: `${user.id}@test.local`, kind: 'instant_doctor_offer', offer: 'nope' })).status).toBe(404);
   });
 
-  it('Mama Cares offer and check-in', async () => {
+  it('BumpCare offer and check-in', async () => {
     const mother = await createUser();
     const offer = await sendTest({ email: `${mother.id}@test.local`, kind: 'mama_cares_offer' });
     expect(offer.status).toBe(201);
     const [message] = await messagesIn(offer.body.conversationId);
-    expect(message!.body).toMatch(/^Automated assistant: Mama Cares Plus\./);
-    expect(message!.actions).toEqual([{ type: 'offer', label: 'See Mama Cares Plus', value: 'mama_cares_plus' }]);
+    expect(message!.body).toMatch(/^Automated assistant: BumpCare Plus\./);
+    expect(message!.actions).toEqual([{ type: 'offer', label: 'See BumpCare Plus', value: 'mama_cares_plus' }]);
 
     const checkIn = await sendTest({ email: `${mother.id}@test.local`, kind: 'mama_cares_check_in' });
     expect(checkIn.status).toBe(201);
-    expect(checkIn.body.pushed).toBe(false); // no Mama Cares push token on this account
+    expect(checkIn.body.pushed).toBe(false); // no BumpCare push token on this account
     expect(checkIn.body.normallyBlockedBy).toEqual(expect.arrayContaining(['The Outreach switch is off.', 'She joined less than a day ago.']));
   });
 
