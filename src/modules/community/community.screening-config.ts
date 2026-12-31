@@ -57,8 +57,16 @@ export const SCREENING_RULES: ScreeningRule[] = [
     code: 'abuse',
     effect: 'block_hold',
     patterns: [
-      /\b(fuck(ing)? (you|off|u)|bitch(es)?|bastards?|whores?|sluts?|cunts?|ashawo|olosho|retard(ed)?)\b/,
-      /\byou('?re| are)( such)? an? (idiot|fool|bad mother|terrible mother|useless)\b/,
+      // Insults wherever they appear (English, Pidgin, Yoruba, Igbo).
+      /\b(fuck(ing)? (you|off|u)|bitch(es)?|bastards?|whores?|sluts?|cunts?|ashawo|olosho|retard(ed)?|idiots?|imbeciles?|morons?|dumb ?ass|werey|weyrey|mumu|olodo|oloshi|onye ara|ndi ara|shut (up|your mouth)|go (and |go )?die|drop dead)\b/,
+      // Words that are often harmless ("I'm so mad", "this stupid heartburn",
+      // "I feel like a useless mother today") count only when aimed at
+      // someone: "you are mad", "you're so stupid", "are you mad?", "u dey craze".
+      /\b(you('?re)?|youre|u|una)( (are|is|be|dey|don))?( (so|such|very|really|just|truly|too|a|an|one|this|that|complete|big))* (mad|crazy|craze|stupid|dumb|foolish|fool|useless|worthless|ugly|pathetic|disgusting|wicked|evil|ode|bad mother|terrible mother|horrible mother|witch)\b/,
+      // Name-calling needs a verb, so "your dog is cute" is fine: "you are a goat", "u be fool".
+      /\b(you('?re)?|youre|u|una) (are |is |be )?(such |a |an |one |this |that |big |stupid |useless )*(goats?|pigs?|dogs?|animals?|cows?|monkeys?|fools|nonsense|rubbish|trash)\b(?! (is|are|was|were|has|have)\b)/,
+      /\b(you|u) (stupid|useless|foolish|mad|silly|wicked|ugly|dumb|crazy) (woman|girl|mother|mum|mom|mama|person|fool|thing|cow|goat|idiot)\b/,
+      /\b(nobody|no one) (likes|wants|cares about) you\b/,
     ],
   },
   {
