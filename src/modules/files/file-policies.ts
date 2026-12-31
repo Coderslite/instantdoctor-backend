@@ -79,6 +79,13 @@ export const FILE_POLICIES = {
     uploaders: ['admin'],
     description: 'Featured or inline image for a blog post',
   },
+  community_group_image: {
+    visibility: 'public',
+    contentTypes: WEB_IMAGES,
+    maxBytes: 5 * MB,
+    uploaders: ['admin'],
+    description: 'Picture for a Mama Cares community group',
+  },
   product_image: {
     visibility: 'public',
     contentTypes: WEB_IMAGES,

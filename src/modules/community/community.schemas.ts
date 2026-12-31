@@ -133,6 +133,7 @@ export const updateGroupSchema = z
   .partial()
   .strict()
   .refine((v) => Object.keys(v).length > 0, 'Nothing to change');
+export const groupImageSchema = z.object({ fileId: id }).strict();
 export const groupModeratorsSchema = z.object({ adminIds: z.array(id).max(50) }).strict();
 export const membersQuery = paginationQuery.extend({ status: z.enum(['active', 'requested', 'removed']).default('active') });
 export const joinDecisionSchema = z.object({ approve: z.boolean(), reason: reason.optional() }).strict();

@@ -72,6 +72,8 @@ export const communityGroups = mysqlTable(
     city: varchar('city', { length: 80 }),
     /** Null uses the default from the config. */
     sizeLimit: int('size_limit'),
+    /** Public link to the group's picture, set in the admin. Null shows the kind's icon. */
+    imageUrl: varchar('image_url', { length: 512 }),
     status: mysqlEnum('status', ['active', 'archived']).notNull().default('active'),
     createdByAdminId: id('created_by_admin_id').references(() => admins.id, { onDelete: 'set null' }),
     createdAt: createdAt(),

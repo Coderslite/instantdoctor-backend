@@ -68,6 +68,7 @@ async function serialize(userId: string, groups: CommunityGroup[]) {
       visibility: g.visibility,
       dueMonth: g.dueMonth,
       city: g.city,
+      imageUrl: g.imageUrl ?? null,
       memberCount: members,
       isFull: members >= sizeLimitOf(g),
       moderators: moderators.get(g.id) ?? [],

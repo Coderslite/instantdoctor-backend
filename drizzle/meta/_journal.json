@@ -351,6 +351,13 @@
       "when": 1792351000000,
       "tag": "0049_community_share_save",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "5",
+      "when": 1792352000000,
+      "tag": "0050_community_group_images",
+      "breakpoints": true
     }
   ]
 }

@@ -565,6 +565,30 @@ describe('moderation', () => {
     expect(log[0]).toMatchObject({ targetId: plain.id, reason: 'Joined the team', details: { before: null, after: 'moderator' } });
   });
 
+  it('a lead gives a group a picture that members see, and can take it away', async () => {
+    const g = await group();
+    const ada = await member(g);
+    const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(64, 7)]);
+    const upload = async (token: string) => {
+      const file = await api().post('/api/v1/admin/uploads').set(auth(token)).field('purpose', 'community_group_image').attach('file', png, { filename: 'group.png', contentType: 'image/png' });
+      expect(file.status, JSON.stringify(file.body)).toBe(201);
+      return A$(token, 'put', `/groups/${g}/image`, { fileId: file.body.id });
+    };
+    const mod = await staff('support', 'moderator');
+    expect((await upload(mod.token)).status).toBe(403);
+    const boss = await staff('admin');
+    const set = await upload(boss.token);
+    expect(set.status, JSON.stringify(set.body)).toBe(200);
+    expect(set.body.imageUrl).toEqual(expect.any(String));
+    const seen = (await C$(ada.token, 'get', `/groups/${g}`).expect(200)).body;
+    expect(seen.imageUrl ?? seen.group?.imageUrl).toBe(set.body.imageUrl);
+    const listed = (await C$(ada.token, 'get', '/groups').expect(200)).body.items;
+    expect(listed[0].imageUrl).toBe(set.body.imageUrl);
+    await A$(boss.token, 'delete', `/groups/${g}/image`).expect(204);
+    expect((await C$(ada.token, 'get', '/groups')).body.items[0].imageUrl).toBeNull();
+    expect((await A$(boss.token, 'get', '/audit?action=group.image')).body.items).toHaveLength(1);
+  });
+
   it('groups reports by item, acts with a reason, logs it and tells the author', async () => {
     const g = await group();
     const [ada, bola, cara] = [await member(g), await member(g), await member(g)];

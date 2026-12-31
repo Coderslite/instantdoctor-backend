@@ -3282,6 +3282,11 @@ communityAdminOp('post', '/escalations/:id/close', 'Record the outcome and close
 communityAdminOp('get', '/groups', 'All groups');
 communityAdminOp('post', '/groups', 'Create a group', { body: community.createGroupSchema, ok: { 201: adminJson } });
 communityAdminOp('patch', '/groups/:id', 'Change or archive a group', { body: community.updateGroupSchema, ok: { 204: null } });
+communityAdminOp('put', '/groups/:id/image', 'Set a group’s picture from an admin upload (purpose community_group_image; leads only)', {
+  body: community.groupImageSchema,
+  ok: { 200: z.object({ imageUrl: z.string() }) },
+});
+communityAdminOp('delete', '/groups/:id/image', 'Take a group’s picture away', { ok: { 204: null } });
 communityAdminOp('put', '/groups/:id/moderators', 'Set a group’s moderators', { body: community.groupModeratorsSchema, ok: { 204: null } });
 communityAdminOp('get', '/groups/:id/members', 'Members, join requests or removed members', { query: community.membersQuery });
 communityAdminOp('post', '/groups/:id/requests/:userId', 'Approve or decline a join request', { params: idParam.extend({ userId: z.string() }), body: community.joinDecisionSchema, ok: { 204: null } });

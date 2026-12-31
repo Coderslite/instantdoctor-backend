@@ -114,6 +114,7 @@ export async function adminGroups() {
       visibility: g.visibility,
       dueMonth: g.dueMonth,
       city: g.city,
+      imageUrl: g.imageUrl ?? null,
       sizeLimit: g.sizeLimit,
       status: g.status,
       memberCount: counts.get(g.id) ?? 0,
@@ -149,6 +150,18 @@ export async function updateGroup(actor: Actor, id: string, input: Partial<Group
     await tx.update(communityGroups).set({ ...input, updatedAt: new Date() }).where(eq(communityGroups.id, id));
     await audit(tx, actor, input.status === 'archived' ? 'group.archive' : 'group.update', { targetType: 'group', targetId: id, details: input });
   });
+}
+
+/** Sets the group's picture (a public link from an upload), or takes it away with null. */
+export async function setGroupImage(actor: Actor, id: string, imageUrl: string | null) {
+  assertLead(actor);
+  await db.transaction(async (tx) => {
+    const [group] = await tx.select({ id: communityGroups.id }).from(communityGroups).where(eq(communityGroups.id, id)).for('update');
+    if (!group) throw notFound('Group');
+    await tx.update(communityGroups).set({ imageUrl, updatedAt: new Date() }).where(eq(communityGroups.id, id));
+    await audit(tx, actor, imageUrl ? 'group.image' : 'group.image_remove', { targetType: 'group', targetId: id, details: {} });
+  });
+  return { imageUrl };
 }
 
 export async function setGroupModerators(actor: Actor, groupId: string, adminIds: string[]) {

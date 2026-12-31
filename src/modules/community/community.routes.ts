@@ -8,7 +8,8 @@ import { authenticateAdmin, currentAdmin } from '../../middleware/authenticate-a
 import { authenticate, currentUser, requireRole } from '../../middleware/authenticate.js';
 import * as access from './community.access.js';
 import * as admin from './community.admin.js';
-import { actorFor, listAudit, type Actor } from './community.audit.js';
+import { attachFile } from '../files/files.service.js';
+import { actorFor, assertLead, listAudit, type Actor } from './community.audit.js';
 import { COMMUNITY_CONFIG } from './community.config.js';
 import { getCommunityFlags, postingClosedBy, requireCommunity, updateCommunityFlagsSchema } from './community.flags.js';
 import * as groups from './community.groups.js';
@@ -268,6 +269,17 @@ adminCommunityRouter.post('/groups', async (req, res) => {
 });
 adminCommunityRouter.patch('/groups/:id', async (req, res) => {
   await admin.updateGroup(actor(res), idOf(req), parse(s.updateGroupSchema, req.body));
+  res.status(204).end();
+});
+/** A picture for the group: an admin upload (purpose community_group_image), by its file id. Leads only. */
+adminCommunityRouter.put('/groups/:id/image', async (req, res) => {
+  const { fileId } = parse(s.groupImageSchema, req.body);
+  assertLead(actor(res));
+  const imageUrl = await attachFile({ kind: 'admin', id: currentAdmin(req).adminId }, fileId, ['community_group_image']);
+  res.json(await admin.setGroupImage(actor(res), idOf(req), imageUrl));
+});
+adminCommunityRouter.delete('/groups/:id/image', async (req, res) => {
+  await admin.setGroupImage(actor(res), idOf(req), null);
   res.status(204).end();
 });
 adminCommunityRouter.put('/groups/:id/moderators', async (req, res) => {
