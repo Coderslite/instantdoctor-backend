@@ -83,8 +83,8 @@ Articles to read this week are further down on Today. Tap one to read it.`,
     'notifications',
     'Notifications',
     `Tap the bell at the top of the Today tab to see your notifications. Tap "Mark all as read" to clear them.
-To choose what we send you, open your profile (tap your photo on Today), then Settings, then Notifications. You can turn on or off appointment reminders, medication reminders, care-team messages and daily care tips. Quiet hours (10 PM to 7 AM) keep the app quiet at night; urgent alerts still come through.`,
-    ['notifications', 'notification', 'alerts', 'bell', 'reminders', 'quiet hours', 'turn off notifications', 'mark as read', 'messages from app', 'too many notifications'],
+To turn notifications off or on, use your phone's settings for the app.`,
+    ['notifications', 'notification', 'alerts', 'bell', 'reminders', 'turn off notifications', 'mark as read', 'messages from app', 'too many notifications'],
   ),
   mama(
     'pregnancy-tab',
@@ -169,7 +169,7 @@ If the call will not connect or your camera or microphone do not start, allow Bu
     `Tap the Health tab to see your readings, symptoms and records. Near the top are the Baby kicks and Contractions trackers. Under "My records" there are four parts:
 • Vitals: blood pressure, weight and, if your doctor turned it on, glucose.
 • Symptoms: your daily check-ins.
-• Medicines: what you take, logging, and refill requests.
+• Medicines: what you take, and your log.
 • Documents: files you and your doctor share.
 Everything you add is saved to your record and included in your care summary, so your doctor can follow it.`,
     ['health tab', 'records', 'my records', 'readings', 'vitals', 'history', 'log', 'diary', 'health records', 'where are my readings'],
@@ -191,11 +191,10 @@ You can also tap "Log mood" on Today. Your recent check-ins are listed under Sym
   ),
   mama(
     'medicines',
-    'Medicines, reminders and refills',
+    'Medicines and refills',
     `Tap the Health tab, then Medicines. You will see the medicines on your record with how to take them as written by your doctor.
-• Tap "Log" each time you take one, so you and your doctor can see it.
-• Tap "Request a refill" to ask for more; you will see when it is ready.
-To get reminders, open your profile, then Settings, then Notifications, and turn on medication reminders. Questions about a medicine itself go to your doctor in Messages.`,
+• Tap "Log" each time you take one.
+To get more of a medicine (a refill), or with questions about a medicine, message your doctor in Messages.`,
     ['medicines', 'medication', 'medications', 'pills', 'tablets', 'refill', 'request refill', 'medication reminder', 'reminder', 'log medicine', 'prescription'],
   ),
   mama(
@@ -230,8 +229,8 @@ It shows:
 • "I have a warning sign", a short checklist that helps you decide where to get care.
 • Message your doctor, if it is not an emergency.
 • Count baby movements and Time contractions.
-From urgent help you can also get directions to your facility and share your care summary with the hospital. The Help screens are there to get you to care quickly.`,
-    ['help button', 'emergency', 'urgent', 'sos', 'red button', 'warning signs', 'emergency number', 'call ambulance', 'directions', 'hospital', 'get help', 'i need help now'],
+From urgent help you can also share your care summary with the hospital. The Help screens are there to get you to care quickly.`,
+    ['help button', 'emergency', 'urgent', 'sos', 'red button', 'warning signs', 'emergency number', 'call ambulance', 'hospital', 'get help', 'i need help now'],
   ),
   mama(
     'care-summary',
@@ -240,7 +239,7 @@ From urgent help you can also get directions to your facility and share your car
 • Tap the Health tab, then the share icon at the top, or
 • Open your profile, then "Share care summary", or
 • From urgent help, tap "Share care summary" for the hospital.
-To let your delivery hospital see your antenatal record, open your profile, then Privacy centre, and turn on "Share records with my facility".`,
+It opens your phone's share options, so you can send it by WhatsApp, text, email or any other app.`,
     ['care summary', 'share summary', 'share records', 'send records', 'hospital records', 'one page', 'export', 'share with clinic', 'share with hospital', 'antenatal record'],
   ),
   mama(
@@ -269,7 +268,7 @@ You can also set a baby nickname there.`,
   mama(
     'facility-country',
     'Your care facility and country',
-    `Open your profile, then "Care facility" to choose where you receive antenatal care and plan to give birth. It is used for directions and contact details in urgent help.
+    `Open your profile, then "Care facility" to choose where you receive antenatal care and plan to give birth. It is shown on your care summary.
 "Country" sets the emergency number shown on the urgent-help screens.`,
     ['facility', 'hospital', 'clinic', 'care facility', 'change hospital', 'country', 'emergency number', 'where i give birth', 'delivery hospital'],
   ),
@@ -281,25 +280,23 @@ You can also set a baby nickname there.`,
   ),
   mama(
     'settings',
-    'Settings: theme, language and notifications',
+    'Settings: theme and privacy',
     `Open your profile (tap your photo on Today) and scroll to Settings:
-• Notifications: choose which reminders and messages you get, and quiet hours.
 • Dark mode and Match system theme.
-• Language: English for now; more languages are coming soon.
-• Privacy centre: sharing, security and your data.`,
-    ['settings', 'dark mode', 'theme', 'light mode', 'language', 'pidgin', 'yoruba', 'igbo', 'hausa', 'french', 'change language'],
+• Privacy centre: privacy policy, terms and deleting your account.
+• Share care summary.
+The app is in English for now. To turn notifications off or on, use your phone's settings for the app.`,
+    ['settings', 'dark mode', 'theme', 'light mode', 'language', 'change language'],
   ),
   mama(
     'privacy',
-    'Privacy centre: your data, security and account deletion',
+    'Privacy centre: your data and account deletion',
     `Open your profile, then "Privacy centre". There you can:
-• Choose sharing: share records with your facility, and anonymised research.
-• Turn on Biometric lock (Face ID or fingerprint) and see signed-in devices.
-• Share your care summary or "Download my data" (PDF and a machine-readable copy).
-• Read the privacy policy.
-• "Delete my account".
+• Share your care summary.
+• Read the privacy policy and the terms and conditions.
+• "Delete my account": this sends an email asking us to delete your account. Your BumpCare account is also your Instant Doctor account, so both are deleted.
 To remove only your App help chats, open App help and choose "Delete my help chats".`,
-    ['privacy', 'data', 'delete account', 'delete my account', 'download my data', 'export data', 'biometric', 'face id', 'fingerprint', 'security', 'privacy policy', 'research', 'close account'],
+    ['privacy', 'data', 'delete account', 'delete my account', 'my data', 'privacy policy', 'terms', 'terms and conditions', 'close account'],
   ),
   mama(
     'subscription',
