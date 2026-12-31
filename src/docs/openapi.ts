@@ -3089,6 +3089,9 @@ maternalOp('post', '/maternal/appointments/:id/cancel', {
 });
 maternalOp('get', '/maternal/symptoms', { summary: 'My symptom diary, newest first', role: 'user', query: maternal.symptomsQuery, ok: { 200: adminJson } });
 maternalOp('post', '/maternal/symptoms', { summary: 'Add to my symptom diary', role: 'user', body: maternal.symptomSchema, ok: { 201: adminJson } });
+maternalOp('get', '/maternal/doses', { summary: 'Medicine doses she logged, newest first (optionally since a time)', role: 'user', query: maternal.dosesQuery, ok: { 200: adminJson } });
+maternalOp('post', '/maternal/doses', { summary: 'Log a dose of a medicine from one of her prescriptions', role: 'user', body: maternal.doseLogSchema, ok: { 201: adminJson } });
+maternalOp('delete', '/maternal/doses/:id', { summary: 'Undo a logged dose', role: 'user', ok: { 204: null } });
 maternalOp('get', '/maternal/birth-prep', { summary: 'My birth-prep checklist ticks', role: 'user', ok: { 200: adminJson } });
 maternalOp('put', '/maternal/birth-prep', { summary: 'Tick or untick checklist items (merged)', role: 'user', body: maternal.birthPrepSchema, ok: { 200: adminJson } });
 maternalOp('get', '/maternal/memories', { summary: 'Her private memories, newest first (memories flag)', role: 'user', query: maternal.memoriesQuery, ok: { 200: adminJson } });

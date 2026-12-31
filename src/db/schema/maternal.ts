@@ -322,3 +322,32 @@ export const maternalMemories = mysqlTable(
   },
   (t) => [index('maternal_memories_user_idx').on(t.userId, t.happenedOn)],
 );
+
+// ─── Added in 0051: medicine dose log ───────────────────────────────────────
+
+/**
+ * Each time she logs taking a medicine from one of her prescriptions.
+ * `prescription_item_id` points at Instant Doctor's prescription_items without a
+ * foreign key, so that table and its deletes are untouched; the name is kept
+ * so the log still reads after a prescription is gone.
+ */
+export const maternalDoseLogs = mysqlTable(
+  'maternal_dose_logs',
+  {
+    id: id('id').primaryKey(),
+    pregnancyId: id('pregnancy_id')
+      .notNull()
+      .references(() => maternalPregnancies.id, { onDelete: 'cascade' }),
+    userId: id('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    prescriptionItemId: id('prescription_item_id').notNull(),
+    medicineName: varchar('medicine_name', { length: 255 }).notNull(),
+    takenAt: timestamp('taken_at').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index('maternal_dose_logs_pregnancy_idx').on(t.pregnancyId, t.takenAt),
+    index('maternal_dose_logs_item_idx').on(t.prescriptionItemId, t.takenAt),
+  ],
+);

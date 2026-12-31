@@ -31,7 +31,7 @@ import {
   type AlertKind,
 } from './maternal.clinical-config.js';
 import { pickDoctorForNewMother } from './maternal.assignment.js';
-import { callsWithDoctor, symptomsOfPregnancy } from './maternal.care.js';
+import { callsWithDoctor, dosesOfPregnancy, symptomsOfPregnancy } from './maternal.care.js';
 import { getMaternalFlags } from './maternal.flags.js';
 import type * as schemas from './maternal.schemas.js';
 
@@ -569,11 +569,12 @@ export async function getDoctorPatient(doctorId: string, pregnancyId: string) {
     .where(and(eq(maternalPregnancies.id, pregnancyId), eq(maternalPregnancies.assignedDoctorId, doctorId)))
     .limit(1);
   if (!row) throw notFound('Patient');
-  const [visits, vitals, alerts, symptoms, calls, doctors] = await Promise.all([
+  const [visits, vitals, alerts, symptoms, doses, calls, doctors] = await Promise.all([
     db.select().from(maternalVisits).where(eq(maternalVisits.pregnancyId, pregnancyId)).orderBy(asc(maternalVisits.dueDate)),
     db.select().from(maternalVitals).where(eq(maternalVitals.pregnancyId, pregnancyId)).orderBy(desc(maternalVitals.measuredAt)).limit(60),
     db.select().from(maternalAlerts).where(eq(maternalAlerts.pregnancyId, pregnancyId)).orderBy(desc(maternalAlerts.createdAt)).limit(50),
     symptomsOfPregnancy(pregnancyId, 30),
+    dosesOfPregnancy(pregnancyId, 50),
     callsWithDoctor(row.patient.id, doctorId),
     doctorsById([row.pregnancy.assignedDoctorId]),
   ]);
@@ -584,6 +585,7 @@ export async function getDoctorPatient(doctorId: string, pregnancyId: string) {
     vitals: vitals.map(serializeVital),
     alerts: alerts.map(serializeDoctorAlert),
     symptoms,
+    doses,
     calls,
   };
 }

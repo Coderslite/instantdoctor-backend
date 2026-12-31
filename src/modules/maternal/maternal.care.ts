@@ -7,10 +7,12 @@ import {
   appointments,
   doctorProfiles,
   files,
+  maternalDoseLogs,
   maternalMessages,
   maternalPregnancies,
   maternalSubscriptions,
   maternalSymptoms,
+  prescriptionItems,
   prescriptions,
   users,
 } from '../../db/schema/index.js';
@@ -91,6 +93,72 @@ export async function addSymptom(userId: string, input: z.infer<typeof schemas.s
   };
   await db.insert(maternalSymptoms).values(row);
   return serializeSymptom({ ...row, createdAt: new Date() });
+}
+
+// ─── Medicine dose log ───────────────────────────────────────────────────────
+
+const serializeDose = (d: typeof maternalDoseLogs.$inferSelect) => ({
+  id: d.id,
+  prescriptionItemId: d.prescriptionItemId,
+  medicineName: d.medicineName,
+  takenAt: d.takenAt,
+});
+
+/** Her latest logged doses, for her doctor's view. */
+export async function dosesOfPregnancy(pregnancyId: string, limit: number) {
+  const rows = await db
+    .select()
+    .from(maternalDoseLogs)
+    .where(eq(maternalDoseLogs.pregnancyId, pregnancyId))
+    .orderBy(desc(maternalDoseLogs.takenAt))
+    .limit(limit);
+  return rows.map(serializeDose);
+}
+
+export async function listDoses(userId: string, query: z.infer<typeof schemas.dosesQuery>) {
+  const p = await pregnancyOf(userId);
+  const rows = await db
+    .select()
+    .from(maternalDoseLogs)
+    .where(
+      and(
+        eq(maternalDoseLogs.pregnancyId, p.id),
+        query.since ? gt(maternalDoseLogs.takenAt, query.since) : undefined,
+      ),
+    )
+    .orderBy(desc(maternalDoseLogs.takenAt))
+    .limit(query.limit);
+  return { items: rows.map(serializeDose) };
+}
+
+/** Logs a dose of a medicine from one of her own prescriptions. Reads prescriptions; never changes them. */
+export async function logDose(userId: string, input: z.infer<typeof schemas.doseLogSchema>) {
+  const p = await pregnancyOf(userId);
+  const [item] = await db
+    .select({ name: prescriptionItems.name, strength: prescriptionItems.strength })
+    .from(prescriptionItems)
+    .innerJoin(prescriptions, eq(prescriptions.id, prescriptionItems.prescriptionId))
+    .where(and(eq(prescriptionItems.id, input.prescriptionItemId), eq(prescriptions.userId, userId)))
+    .limit(1);
+  if (!item) throw notFound('Medicine');
+  const takenAt = input.takenAt ?? new Date();
+  if (takenAt.getTime() > Date.now() + 5 * 60_000) throw badRequest('A dose cannot be logged in the future');
+  const row = {
+    id: newId(),
+    pregnancyId: p.id,
+    userId,
+    prescriptionItemId: input.prescriptionItemId,
+    medicineName: [item.name, item.strength].filter(Boolean).join(' ').slice(0, 255),
+    takenAt,
+  };
+  await db.insert(maternalDoseLogs).values(row);
+  return serializeDose({ ...row, createdAt: new Date() });
+}
+
+/** Undo: removes one of her own logged doses. */
+export async function deleteDose(userId: string, id: string) {
+  const [res] = await db.delete(maternalDoseLogs).where(and(eq(maternalDoseLogs.id, id), eq(maternalDoseLogs.userId, userId)));
+  if (res.affectedRows === 0) throw notFound('Dose');
 }
 
 // ─── Birth prep ──────────────────────────────────────────────────────────────

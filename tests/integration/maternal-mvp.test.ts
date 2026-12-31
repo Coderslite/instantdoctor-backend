@@ -6,7 +6,8 @@ vi.hoisted(() => {
 });
 
 import { closeDatabase, db } from '../../src/db/client.js';
-import { appointments, doctorProfiles, maternalSubscriptions } from '../../src/db/schema/index.js';
+import { appointments, doctorProfiles, maternalSubscriptions, prescriptionItems, prescriptions } from '../../src/db/schema/index.js';
+import { newId } from '../../src/lib/ids.js';
 import { registerPaymentProvider } from '../../src/integrations/payments/registry.js';
 import type { PaymentProvider, VerifyResult } from '../../src/integrations/payments/types.js';
 import { setMaternalFlags } from '../../src/modules/maternal/maternal.flags.js';
@@ -80,6 +81,47 @@ describe('BumpCare MVP', () => {
     // Sending only one field leaves the rest alone; dates are not touched.
     const again = await as(m.token).put('/maternal/pregnancy', { babyNickname: 'Peanut' });
     expect(again.body.pregnancy).toMatchObject({ babyNickname: 'Peanut', birthFacility: 'Lagoon Hospital', gestation: { weeks: 30 } });
+  });
+
+  it('keeps her medicine dose log, for her own medicines only, and shows it to her doctor', async () => {
+    const doctor = await createDoctor();
+    const m = await mother();
+    const other = await createUser();
+    /** A prescription from `doctor` for `userId`, returning its one item's id. */
+    const prescribe = async (userId: string, name: string) => {
+      const appointmentId = newId();
+      await db.insert(appointments).values({
+        id: appointmentId, userId, doctorId: doctor.id, symptoms: [], status: 'completed', packageLabel: 'Standard',
+        startTime: new Date(Date.now() - 2 * 3_600_000), endTime: new Date(Date.now() - 3_600_000), price: 0, currency: 'NGN', isPaid: true,
+      });
+      const prescriptionId = newId();
+      await db.insert(prescriptions).values({ id: prescriptionId, appointmentId, userId, doctorId: doctor.id, prescription: name });
+      const itemId = newId();
+      await db.insert(prescriptionItems).values({ id: itemId, prescriptionId, name, strength: '200mg', directions: 'Once daily' });
+      return itemId;
+    };
+    const mine = await prescribe(m.id, 'Ferrous sulfate');
+    const theirs = await prescribe(other.id, 'Amoxicillin');
+
+    const logged = await as(m.token).post('/maternal/doses', { prescriptionItemId: mine });
+    expect(logged.status).toBe(201);
+    expect(logged.body).toMatchObject({ prescriptionItemId: mine, medicineName: 'Ferrous sulfate 200mg' });
+    expect((await as(m.token).post('/maternal/doses', { prescriptionItemId: theirs })).status).toBe(404);
+    const tomorrow = new Date(Date.now() + 86_400_000).toISOString();
+    expect((await as(m.token).post('/maternal/doses', { prescriptionItemId: mine, takenAt: tomorrow })).status).toBe(400);
+
+    const yesterday = new Date(Date.now() - 86_400_000).toISOString();
+    await as(m.token).post('/maternal/doses', { prescriptionItemId: mine, takenAt: yesterday });
+    expect((await as(m.token).get('/maternal/doses')).body.items).toHaveLength(2);
+    const today = new Date(Date.now() - 3_600_000).toISOString();
+    expect((await as(m.token).get(`/maternal/doses?since=${today}`)).body.items).toEqual([expect.objectContaining({ id: logged.body.id })]);
+
+    const seen = await as(doctor.token).get(`/maternal/doctor/patients/${m.pregnancyId}`);
+    expect(seen.body.doses).toHaveLength(2);
+
+    expect((await api().delete(`/api/v1/maternal/doses/${logged.body.id}`).set(auth(other.token))).status).toBe(404);
+    expect((await api().delete(`/api/v1/maternal/doses/${logged.body.id}`).set(auth(m.token))).status).toBe(204);
+    expect((await as(m.token).get('/maternal/doses')).body.items).toHaveLength(1);
   });
 
   it('keeps her symptom diary and birth-prep ticks', async () => {

@@ -115,6 +115,17 @@ export const symptomSchema = z
   .strict();
 export const symptomsQuery = z.object({ limit: z.coerce.number().int().min(1).max(200).default(100) });
 
+export const doseLogSchema = z
+  .object({
+    prescriptionItemId: z.string().trim().min(1).max(36),
+    takenAt: isoDateTime().optional(),
+  })
+  .strict();
+export const dosesQuery = z.object({
+  since: isoDateTime().optional(),
+  limit: z.coerce.number().int().min(1).max(200).default(100),
+});
+
 export const birthPrepSchema = z
   .object({ done: z.record(z.string().regex(/^[a-zA-Z0-9_-]{1,40}\/[a-zA-Z0-9_-]{1,60}$/), z.boolean()) })
   .strict()

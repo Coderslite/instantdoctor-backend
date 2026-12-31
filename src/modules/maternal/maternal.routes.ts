@@ -164,6 +164,16 @@ maternalRouter.get('/symptoms', ...patient, async (req, res) => {
 maternalRouter.post('/symptoms', ...patient, async (req, res) => {
   res.status(201).json(await care.addSymptom(currentUser(req).userId, parse(schemas.symptomSchema, req.body)));
 });
+maternalRouter.get('/doses', ...patient, async (req, res) => {
+  res.json(await care.listDoses(currentUser(req).userId, parse(schemas.dosesQuery, req.query)));
+});
+maternalRouter.post('/doses', ...patient, async (req, res) => {
+  res.status(201).json(await care.logDose(currentUser(req).userId, parse(schemas.doseLogSchema, req.body)));
+});
+maternalRouter.delete('/doses/:id', ...patient, async (req, res) => {
+  await care.deleteDose(currentUser(req).userId, String(req.params.id));
+  res.status(204).end();
+});
 const memoryRoutes = [...patient, requireMaternalFlag('memories')];
 maternalRouter.get('/memories', ...memoryRoutes, async (req, res) => {
   res.json(await memories.listMemories(currentUser(req).userId, parse(schemas.memoriesQuery, req.query)));
